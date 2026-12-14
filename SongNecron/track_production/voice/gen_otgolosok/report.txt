@@ -1,0 +1,33 @@
+# Отголосок — генерация 2026-12-14 22:33 | model=s3-pro-free | voice=7ac8374167604c3288d7841274399f24
+
+v2_43a	43	48695.77	0.86	[soft voice][nostalgic] Я помню, как дышать.
+v2_43b	43	48695.77	0.86	[soft voice][nostalgic] Я помню, как болеть.
+v2_44a	44	48695.77	0.86	[soft voice][nostalgic] Я помню, как смеяться.
+v2_44b	44	48695.77	0.86	[soft voice][nostalgic] Я помню, как жалеть.
+v2_45	45	48695.77	0.88	[gentle, with warmth] Я помню: у меня была душа живая.
+v2_46	46	48695.77	0.88	[with warmth, softly] Она ещё поёт — тихонько, напевая.
+v2_47a	47	48695.77	0.88	[gentle, hopeful question] Ты помнишь, как смеялся?
+v2_47b	47	48695.77	0.88	[warmly, certain] Это был я.
+v2_48a	48	48695.77	0.88	[gentle, hopeful question] Ты помнишь, как любил?
+v2_48b	48	48695.77	0.88	[warmly, certain] Это был я.
+v2_49a	49	48695.77	0.88	[gentle, hopeful question] Ты помнишь, как боялся?
+v2_49b	49	48695.77	0.88	[warmly, certain] Это был я.
+v2_50	50	48695.77	0.88	[softly, certain] Всё, что в тебе ещё живое, — это я.
+v2_51a	51	48695.77	0.88	[sad, calm] Я не пришёл судить.
+v2_51b	51	48695.77	0.88	[sad, soft] Я не умею мстить.
+v2_52a	52	48695.77	0.88	[sad, calm] Я не пришёл считать,
+v2_52b	52	48695.77	0.88	[quiet, pleading] кого тебе простить.
+v2_53a	53	48695.77	0.88	[with warmth] Я — память о тепле.
+v2_53b	53	48695.77	0.88	[with warmth] Я — свет в твоей груди.
+v2_54a	54	48695.77	0.86	[pleading, soft] Не хорони меня.
+v2_54b	54	48695.77	0.84	[very soft, pleading] Не надо.
+v2_54c	54	48695.77	0.84	[whispering, pleading] Разбуди.
+v2_55	55	48695.77	0.88	[grave, gentle but firm] Не отдавайте душу за бессмертный век.
+v2_56	56	48695.77	0.88	[sad, quiet] Я отдал. Я не умер. Я — не человек.
+v2_57	57	48695.77	0.86	[warm, fading] Цените каждый вдох — он тёплый, он живой.
+v2_58	58	48695.77	0.84	[whispering, fading] Пока вы дышите — вы живы. Я — пустой.
+adlib_razbudi	hook2	48695.77	0.84	[whispering, distant] разбуди
+adlib_pomni	hook2	48695.77	0.84	[whispering, distant] помни
+adlib_etobilya	hook2	48695.77	0.84	[whispering, distant] это был я
+hook3_83	83	48695.77	0.86	[whispering, nostalgic] Я помню, как смеяться. Это был я.
+hook3_84	84	48695.77	0.86	[whispering, nostalgic] Я помню, как любить. Это был я.
