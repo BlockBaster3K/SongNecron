@@ -3,7 +3,8 @@
 > **Что это:** инструментал трека, синтезированный с нуля кодом (Python + numpy/scipy, без VST и сэмплов).
 > 115 тактов @ 138 BPM = **ровно 3:20.000**, стерео 48 кГц, структура 2.0 (Verse 2 = 43–74).
 > **Статус:** 🟢 **v1 готова** (14.12.2026) — −13.5 LUFS, True Peak −1.0 dBFS, без клиппинга; контрольная стыковка с голосом Отголоска сделана.
-> Слушать: [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/mix_test_v1.mp3`](preview/mix_test_v1.mp3) (с голосом, без полного чейна) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
+> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — обе версии + спектрограмма) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/mix_test_v1.mp3`](preview/mix_test_v1.mp3) (с голосом, без полного чейна) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
+> Локально плеер: `cd track_production/music/preview && python -m http.server 8080` → http://localhost:8080 — в чате Arena это live preview.
 
 ---
 

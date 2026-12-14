@@ -1,7 +1,7 @@
 # 07 · ИНСТРУМЕНТАЛ v1 — «Тишина Царя»: движок, решения, замеры
 
 > **Статус:** 🟢 **v1 отрендерена** (14.12.2026) — `out/instrumental_v1.wav` (38 МБ, в git не коммитится, пересобирается),
-> `preview/instrumental_v1.mp3` (для прослушивания), `preview/spectrogram_v1.png`.
+> `preview/instrumental_v1.mp3` (для прослушивания), `preview/index.html` (плеер: обе версии + спектрограмма), `preview/spectrogram_v1.png`.
 > **Параметры:** 138 BPM, 4/4, half-time, **115 тактов = 200.000 с = 3:20.000**, 48 кГц, стерео, **−13.5 LUFS**, True Peak **−1.0 dBFS**.
 > **Структура 2.0** (см. `06_structure_v2.md`): Intro 1–8 · Verse 1 9–24 · Pre-Hook 25–28 · Hook 1 29–36 · Break 37–40 ·
 > Stop-Time 41–42 · **Verse 2 43–74 (32)** · Hook 2 75–82 · Bridge 83–90 · Hook 3 91–103 · Outro 104–115.
