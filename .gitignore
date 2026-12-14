@@ -1,5 +1,6 @@
-# сгенерированное аудио и локальные артефакты — не в git
-track_production/voice/gen_*/
+# локальные черновики и кэш — не в git
+track_production/voice/gen_test/
 track_production/voice/__pycache__/
-*.wav
-*.mp3
+track_production/voice/assembled/
+# примечание: gen_otgolosok/ (31 wav) НАМЕРЕННО не игнорируется — его коммитим для сборки
+# assembled/ пересобирается из gen_otgolosok скриптом build_vocal_grid.py
