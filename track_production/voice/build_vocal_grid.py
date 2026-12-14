@@ -1,31 +1,35 @@
 #!/usr/bin/env python3
 """
-build_vocal_grid.py — сборка голоса Отголоска в единую дорожку по сетке 138 BPM.
+build_vocal_grid.py — сборка голоса «Отголосок» в единую дорожку по сетке 138 BPM.
 
-Читает wav из папки (по умолчанию track_production/voice/gen_otgolosok), проверяет,
-подрезает тишину, ставит каждую фразу на свою долю такта (таблица POS), собирает:
-  - vocal_grid_stem.wav   — только голос, выровненный по времени (96 тактов = 166.96 с)
-  - vocal_grid_click.wav  — голос + клик-метроном 1/4 (для проверки на слух)
-  - report.txt            — отчёт: длительности, влезает ли фраза в такт, уровень
+ТОЛЬКО стандартная библиотека Python (ничего ставить не нужно: ни numpy, ни ffmpeg).
+Читает wav из папки (по умолчанию gen_otgolosok рядом со скриптом), подрезает тишину,
+выравнивает пик, расставляет фразы по тактам и собирает:
+    assembled/vocal_grid_stem.wav   — только голос, по сетке (96 тактов = 166.96 с)
+    assembled/vocal_grid_click.wav  — голос + клик-метроном (проверка на слух)
+    assembled/report.txt            — отчёт: длительность, слот, влезает ли фраза
 
-Зависимости: numpy, soundfile  (pip install numpy soundfile)
-Запуск:  python track_production/voice/build_vocal_grid.py
+Режимы:
+    python build_vocal_grid.py                 # FIT=0: не сжимать, показать, что не влезает
+    FIT=1 python build_vocal_grid.py           # FIT=1: черновик — сжать фразы в слот (питч поплывёт)
+    python build_vocal_grid.py <src> <out>     # свои папки
+
+Важно про wav от Fish Audio: заголовок потоковый (data-size = 0xFFFFFFFF), поэтому длительность
+считается по реальному размеру файла, а не по заголовку.
 """
 from __future__ import annotations
-import os, sys, wave
+import os
+import sys
+import wave
+from array import array
 from pathlib import Path
-
-try:
-    import numpy as np
-    import soundfile as sf
-except Exception as e:  # noqa: BLE001
-    print("Нужны numpy и soundfile: pip install numpy soundfile\n", e); raise SystemExit(2)
 
 BPM = 138.0
 BEAT = 60.0 / BPM          # 0.43478 с
 BAR = BEAT * 4             # 1.73913 с
 TOTAL_BARS = 96
 SR = 44100
+OUT_SR = 44100
 
 # такт -> список (файл, доля старта внутри такта 0..1)
 POS = {
@@ -45,11 +49,9 @@ POS = {
     56: [("v2_56", 0.0)],
     57: [("v2_57", 0.0)],
     58: [("v2_58", 0.0)],
-    # эхо-рефрен в Hook 3 (83–84)
     83: [("hook3_83", 0.0)],
     84: [("hook3_84", 0.0)],
 }
-# ad-lib в Hook 2: сетка под хук (59–66) — по 4 доли; ставим на 3-ю долю тактов 63, 65, 66
 ADLIB = {
     63: [("adlib_razbudi", 0.5)],
     65: [("adlib_pomni", 0.5)],
@@ -57,117 +59,212 @@ ADLIB = {
 }
 
 
-def trim_silence(x: np.ndarray, sr: int, thresh_db: float = -45.0, pad: float = 0.02) -> np.ndarray:
-    if x.ndim > 1:
-        mono = x.mean(axis=1)
-    else:
-        mono = x
-    thr = 10 ** (thresh_db / 20.0) * (np.max(np.abs(mono)) or 1.0)
-    idx = np.where(np.abs(mono) > thr)[0]
-    if len(idx) == 0:
+def read_wav_mono(path: Path) -> array:
+    """Читает 16-бит PCM wav (моно или стерео, 44.1 кГц) в массив int16-моно. Потоковый
+    заголовок Fish (data-size = 0xFFFFFFFF) не проблема: берём всё, что есть до конца файла."""
+    raw = path.read_bytes()
+    if raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
+        raise ValueError(f"{path.name}: не RIFF/WAVE")
+    pos = 12
+    fmt = None
+    data_start = data_end = None
+    while pos + 8 <= len(raw):
+        cid = raw[pos:pos + 4]
+        csize = int.from_bytes(raw[pos + 4:pos + 8], "little")
+        body = pos + 8
+        if cid == b"fmt ":
+            fmt = raw[body:body + csize]
+        elif cid == b"data":
+            data_start = body
+            data_end = min(len(raw), body + csize) if csize not in (0xFFFFFFFF, 0) else len(raw)
+            break
+        pos = body + csize + (csize & 1)
+    if fmt is None or data_start is None:
+        raise ValueError(f"{path.name}: нет fmt/data")
+    tag = int.from_bytes(fmt[0:2], "little")
+    ch = int.from_bytes(fmt[2:4], "little")
+    sr = int.from_bytes(fmt[4:8], "little")
+    bits = int.from_bytes(fmt[14:16], "little")
+    if tag != 1 or bits != 16 or sr != OUT_SR:
+        raise ValueError(f"{path.name}: ожидается PCM16 44100 Гц (получено tag={tag}, {sr} Гц, {bits} бит)")
+    n = (data_end - data_start) // 2
+    a = array("h")
+    a.frombytes(raw[data_start:data_start + n * 2])
+    if ch == 2:
+        mono = array("h", [((a[i] + a[i + 1]) >> 1) for i in range(0, len(a) - 1, 2)])
+        return mono
+    return a
+
+
+def check_sr_warn(path: Path) -> None:
+    the_rest = None  # placeholder to keep linters quiet
+
+
+def trim(x: array, thresh_db: float = -40.0, pad: float = 0.02) -> array:
+    if not len(x):
         return x
-    a = max(0, idx[0] - int(pad * sr))
-    b = min(len(x), idx[-1] + int(pad * sr))
+    pk = max(abs(v) for v in x) or 1
+    thr = pk * (10 ** (thresh_db / 20.0))
+    a = 0
+    n = len(x)
+    while a < n and abs(x[a]) < thr:
+        a += 1
+    b = n - 1
+    while b > a and abs(x[b]) < thr:
+        b -= 1
+    p = int(pad * OUT_SR)
+    a = max(0, a - p)
+    b = min(n, b + p)
     return x[a:b]
 
 
-def fade_edges(x: np.ndarray, sr: int, ms: float = 8.0) -> np.ndarray:
-    n = int(sr * ms / 1000.0)
-    if n <= 0 or len(x) < 2 * n:
+def fade(x: array, ms: float = 8.0) -> array:
+    n = int(OUT_SR * ms / 1000.0)
+    if len(x) <= 2 * n or n <= 0:
         return x
-    w = np.linspace(0, 1, n)[:, None] if x.ndim > 1 else np.linspace(0, 1, n)
-    y = x.copy()
-    y[:n] *= w
-    y[-n:] *= w[::-1]
-    return y
+    for i in range(n):
+        g = i / n
+        x[i] = int(x[i] * g)
+        x[-1 - i] = int(x[-1 - i] * g)
+    return x
 
 
-def peak_norm(x: np.ndarray, target_db: float = -3.0) -> np.ndarray:
-    p = float(np.max(np.abs(x))) or 1.0
-    return x * (10 ** (target_db / 20.0) / p)
+def peak_norm(x: array, target_db: float = -3.0) -> array:
+    pk = max((abs(v) for v in x), default=0) or 1
+    k = (10 ** (target_db / 20.0)) * 32767.0 / pk
+    return array("h", [max(-32767, min(32767, int(v * k))) for v in x])
+
+
+def resample(x: array, factor: float) -> array:
+    """Сжать/растянуть в factor раз (factor < 1 — короче и быстрее, питч сместится — черновик)."""
+    n_out = int(len(x) * factor)
+    if n_out < 2 or abs(factor - 1.0) < 1e-4:
+        return x
+    out = array("h", [0]) * n_out
+    step = (len(x) - 1) / (n_out - 1)
+    for i in range(n_out):
+        p = i * step
+        j = int(p)
+        f = p - j
+        if j + 1 < len(x):
+            out[i] = int(x[j] * (1 - f) + x[j + 1] * f)
+        else:
+            out[i] = x[j]
+    return out
+
+
+def write_stereo_wav(path: Path, data: array) -> None:
+    """data — чередующиеся L,R int16."""
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(OUT_SR)
+        w.writeframes(data.tobytes())
 
 
 def main() -> int:
     base = Path(__file__).resolve().parent
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else base / "gen_otgolosok"
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else base / "assembled"
+    fit_mode = os.environ.get("FIT", "0") == "1"
     if not src.is_dir():
-        print(f"нет папки {src}"); return 2
+        print(f"нет папки {src}")
+        return 2
     out.mkdir(parents=True, exist_ok=True)
 
-    total_len = int(round(TOTAL_BARS * BAR * SR))
-    stem = np.zeros((total_len, 2), dtype=np.float32)
+    total = int(round(TOTAL_BARS * BAR * OUT_SR))
+    stem = array("h", [0]) * (total * 2)  # стерео, L R L R ...
+
     report = [f"build_vocal_grid: {src} -> {out}",
-              f"BPM {BPM}, такт {BAR:.4f} с, всего {TOTAL_BARS} тактов = {TOTAL_BARS*BAR:.2f} с", ""]
+              f"BPM {BPM}, такт {BAR:.4f} с, всего {TOTAL_BARS} тактов = {TOTAL_BARS * BAR:.2f} с",
+              f"режим: {'FIT=1 (черновик, сжатие в слот)' if fit_mode else 'FIT=0 (без сжатия)'}", ""]
 
     placed = []
-    for table_name, table in (("Verse2/Hook3", POS), ("Adlib", ADLIB)):
-        for bar, items in table.items():
+    missing = []
+    for table in (POS, ADLIB):
+        for bar, items in sorted(table.items()):
+            items_sorted = sorted(items, key=lambda it: it[1])
             bar_t0 = (bar - 1) * BAR
-            for name, frac in items:
+            for i, (name, frac) in enumerate(items_sorted):
                 fp = src / f"{name}.wav"
                 if not fp.exists():
+                    missing.append(name)
                     report.append(f"!! {name}: ФАЙЛ ОТСУТСТВУЕТ")
                     continue
-                x, sr = sf.read(str(fp), always_2d=True)
-                if sr != SR:
-                    # простое ресемплирование линейной интерполяцией (для отчёта/черновика)
-                    n_new = int(round(len(x) * SR / sr))
-                    idx = np.linspace(0, len(x) - 1, n_new)
-                    x = np.stack([np.interp(idx, np.arange(len(x)), x[:, c]) for c in range(x.shape[1])], axis=1)
-                    sr = SR
-                x = trim_silence(x, sr)
-                x = fade_edges(x, sr)
-                x = peak_norm(x.astype(np.float32), -3.0)
-                if x.shape[1] == 1:
-                    x = np.repeat(x, 2, axis=1)
-                elif x.shape[1] > 2:
-                    x = x[:, :2]
-                dur = len(x) / sr
+                try:
+                    x = read_wav_mono(fp)
+                except Exception as e:  # noqa: BLE001
+                    report.append(f"!! {name}: не читается ({e})")
+                    continue
+                dur0 = len(x) / OUT_SR
+                x = trim(x)
+                x = fade(x)
+                x = peak_norm(x, -3.0)
+                next_frac = items_sorted[i + 1][1] if i + 1 < len(items_sorted) else 1.0
+                slot = (next_frac - frac) * BAR
+                factor = 1.0
+                if fit_mode and len(x) / OUT_SR > slot:
+                    factor = max(0.35, (slot - 0.04) / (len(x) / OUT_SR))
+                    x = resample(x, factor)
+                dur = len(x) / OUT_SR
                 t0 = bar_t0 + frac * BAR
-                s0 = int(round(t0 * SR))
-                s1 = min(total_len, s0 + len(x))
-                if s1 > s0:
-                    seg = x[: s1 - s0]
-                    stem[s0:s1] += seg * 0.75  # запас по уровню
-                over = (frac * BAR + dur) - BAR
-                flag = "OK" if over <= 0.02 else f"ВЫХОДИТ ЗА ТАКТ на +{over:.2f} с"
-                rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2)))
-                report.append(f"{name:14s} такт {bar:2d}  старт {t0:7.3f} с  длит {dur:5.2f} с  RMS {20*np.log10(rms+1e-9):6.1f} дБ  {flag}")
-                placed.append((name, bar, t0, dur, over))
+                s0 = int(round(t0 * OUT_SR))
+                # подмешиваем (голос пока в центре: L=R=0.75*x)
+                L = len(x)
+                for k in range(L):
+                    idx = (s0 + k) * 2
+                    if idx + 1 >= len(stem):
+                        break
+                    v = stem[idx] + int(x[k] * 0.75)
+                    stem[idx] = v
+                    stem[idx + 1] = v
+                over = dur - slot
+                flag = "OK" if over <= 0.02 else f"НЕ ВЛЕЗАЕТ +{over:.2f} с (нужно ×{slot / dur:.2f} быстрее)"
+                if fit_mode and factor < 0.999:
+                    flag += f" | сжат ×{factor:.2f}"
+                rms = (sum(float(v) * v for v in x[::7]) / max(1, len(x[::7]))) ** 0.5 / 32768.0
+                rms_db = 20 * (rms and __import__('math').log10(rms)) if rms > 0 else -99
+                report.append(f"{name:14s} такт {bar:2d}  старт {t0:7.3f} с  длит {dur:5.2f} с  слот {slot:4.2f} с  RMS {rms_db:6.1f} дБ  {flag}")
+                placed.append((name, bar, dur, slot))
 
     # клик
-    click = np.zeros(total_len, dtype=np.float32)
-    nb = int(round(TOTAL_BARS * 4))
+    click = array("h", [0]) * (total * 2)
+    nb = TOTAL_BARS * 4
     for i in range(nb):
-        s = int(round(i * BEAT * SR))
-        if s >= total_len:
-            break
-        n = int(0.03 * SR)
-        t = np.arange(n) / SR
+        s0 = int(round(i * BEAT * OUT_SR))
+        n = int(0.03 * OUT_SR)
         f = 1500.0 if i % 4 == 0 else 1000.0
-        amp = 0.5 if i % 4 == 0 else 0.28
-        click[s:s + n] += (amp * np.sin(2 * np.pi * f * t) * np.exp(-t * 60)).astype(np.float32)
+        amp = 0.45 if i % 4 == 0 else 0.22
+        import math
+        for k in range(n):
+            idx = (s0 + k) * 2
+            if idx + 1 >= len(click):
+                break
+            v = int(amp * 32767 * math.sin(2 * math.pi * f * k / OUT_SR) * math.exp(-k / OUT_SR * 60))
+            click[idx] = v
+            click[idx + 1] = v
+    n = min(len(stem), len(click))
+    mixed = array("h", [0]) * n
+    for i in range(n):
+        mixed[i] = max(-32767, min(32767, stem[i] + click[i]))
 
-    stem_pk = float(np.max(np.abs(stem))) or 1.0
-    if stem_pk > 0.98:
-        stem *= 0.98 / stem_pk
-    withclick = stem.copy()
-    withclick[:, 0] += click
-    withclick[:, 1] += click
-    pk = float(np.max(np.abs(withclick))) or 1.0
-    if pk > 0.98:
-        withclick *= 0.98 / pk
+    pk = max((abs(v) for v in stem), default=1) or 1
+    if pk > 32760:
+        k = 32760.0 / pk
+        stem = array("h", [int(v * k) for v in stem])
+    pk2 = max((abs(v) for v in mixed), default=1) or 1
+    if pk2 > 32760:
+        k2 = 32760.0 / pk2
+        mixed = array("h", [int(v * k2) for v in mixed])
 
-    sf.write(str(out / "vocal_grid_stem.wav"), stem, SR, subtype="PCM_16")
-    sf.write(str(out / "vocal_grid_click.wav"), withclick, SR, subtype="PCM_16")
+    write_stereo_wav(out / "vocal_grid_stem.wav", stem)
+    write_stereo_wav(out / "vocal_grid_click.wav", mixed)
     report.append("")
-    report.append(f"размещено фраз: {len(placed)} (ожидалось {sum(len(v) for v in POS.values()) + sum(len(v) for v in ADLIB.values())})")
-    report.append(f"фраз, выходящих за такт: {sum(1 for p in placed if p[4] > 0.02)}")
-    report.append("")
+    report.append(f"размещено фраз: {len(placed)}; отсутствует файлов: {len(missing)}")
+    report.append(f"фраз, не влезающих в слот: {sum(1 for p in placed if p[2] - p[3] > 0.02)}")
     report.append("файлы: vocal_grid_stem.wav (голос), vocal_grid_click.wav (голос + клик), report.txt")
     (out / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
-    print("\n".join(report[-5:]))
+    print("\n".join(report[-4:]))
     return 0
 
 

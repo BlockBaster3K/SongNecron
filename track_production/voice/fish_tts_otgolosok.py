@@ -27,6 +27,23 @@ VOICE_ID = "7ac8374167604c3288d7841274399f24"  # «Никитос»
 API_URL = "https://api.fish.audio/v1/tts"
 DEFAULT_MODEL = "s3-pro-free"
 
+# ПЛАН СКОРОСТЕЙ (--plan): сгенерированные на speed 0.84–0.88 фразы оказались в 1.3–2.2 раза
+# длиннее своих слотов в такте (138 BPM, такт = 1.739 с). Здесь — скорость под слот:
+# доли такта подобраны пропорционально длительности фраз (см. 05_timing_analysis.md).
+# 2.0 — верхняя граница prosody.speed у Fish Audio; где нужно больше — допускаем +2–7% на стретч в DAW.
+SPEED_PLAN = {
+    "v2_43a": 1.67, "v2_43b": 1.68, "v2_44a": 1.78, "v2_44b": 1.78,
+    "v2_45": 1.54, "v2_46": 1.46,
+    "v2_47a": 1.09, "v2_47b": 1.09, "v2_48a": 1.04, "v2_48b": 1.04,
+    "v2_49a": 1.13, "v2_49b": 1.13, "v2_50": 1.31,
+    "v2_51a": 1.67, "v2_51b": 1.67, "v2_52a": 1.60, "v2_52b": 1.60,
+    "v2_53a": 2.00, "v2_53b": 2.00,
+    "v2_54a": 1.64, "v2_54b": 1.60, "v2_54c": 1.60,
+    "v2_55": 1.37, "v2_56": 2.00, "v2_57": 1.76, "v2_58": 2.00,
+    "hook3_83": 1.82, "hook3_84": 1.73,
+    "adlib_razbudi": 1.13, "adlib_pomni": 0.84, "adlib_etobilya": 1.06,
+}
+
 # id, такт, текст (с [bracket]-тегами Fish Audio S2/S3), скорость
 LINES = [
     ("v2_43a", "43", "[soft voice][nostalgic] Я помню, как дышать.", 0.86),
@@ -88,29 +105,35 @@ def build_request(text: str, speed: float, model: str, temperature: float,
 
 
 def wav_duration(path: str) -> float | None:
-    """Длительность по заголовку wav. Если модель вернула WAV с float/24/32-бит потоком
-    (модуль wave такое не читает), длительность считается по размеру файла: 16 бит = 44.1 кГц моно."""
+    """Длительность wav. Fish Audio отдаёт потоковый WAV с data-size = 0xFFFFFFFF — модуль wave
+    тогда показывает фантастические 48695 с, поэтому сверяем заголовок с реальным размером файла.
+    Если не сходится (или WAV float/24-бит, который wave не читает) — считаем по размеру файла."""
+    size = os.path.getsize(path)
     try:
         with wave.open(path, "rb") as w:
-            return w.getnframes() / float(w.getframerate())
+            nframes, sr, ch, sw = w.getnframes(), w.getframerate(), w.getnchannels(), w.getsampwidth()
+            if sw > 0 and ch > 0 and sr > 0:
+                est = nframes * ch * sw + 44
+                if abs(est - size) <= max(4096, 0.05 * size):
+                    return nframes / float(sr)
     except Exception:
-        try:
-            size = os.path.getsize(path)
-            # ищем фактические sample_rate и bits_per_sample в заголовке fmt-чанка
-            with open(path, "rb") as f:
-                head = f.read(4096)
-            sr, bits, ch = 44100, 16, 1
-            i = head.find(b"fmt ")
-            if i >= 0 and len(head) >= i + 20:
-                ch = int.from_bytes(head[i+10:i+12], "little") or 1
-                sr = int.from_bytes(head[i+12:i+16], "little") or 44100
-                bps = int.from_bytes(head[i+22:i+24], "little")
-                bits = bps if bps else 16
-            if bits <= 0 or ch <= 0 or sr <= 0:
-                return None
-            return max(0.0, (size - 44) * 8.0 / (sr * bits * ch))
-        except Exception:
+        pass
+    try:
+        # ищем фактические sample_rate и bits_per_sample в заголовке fmt-чанка
+        with open(path, "rb") as f:
+            head = f.read(4096)
+        sr, bits, ch = 44100, 16, 1
+        i = head.find(b"fmt ")
+        if i >= 0 and len(head) >= i + 20:
+            ch = int.from_bytes(head[i+10:i+12], "little") or 1
+            sr = int.from_bytes(head[i+12:i+16], "little") or 44100
+            bps = int.from_bytes(head[i+22:i+24], "little")
+            bits = bps if bps else 16
+        if bits <= 0 or ch <= 0 or sr <= 0:
             return None
+        return max(0.0, (size - 44) * 8.0 / (sr * bits * ch))
+    except Exception:
+        return None
 
 
 def main() -> int:
@@ -120,6 +143,7 @@ def main() -> int:
     ap.add_argument("--model", default=DEFAULT_MODEL,
                     help="s3-pro-free | s2.1-pro-free | s3-pro | s2.1-pro | s2-pro | drama-3")
     ap.add_argument("--speed", type=float, default=None, help="переопределить скорость всех строк")
+    ap.add_argument("--plan", action="store_true", help="взять скорости из SPEED_PLAN (после анализа таймингов)")
     ap.add_argument("--temperature", type=float, default=0.65)
     ap.add_argument("--top-p", type=float, default=0.7)
     ap.add_argument("--sample-rate", type=int, default=44100)
@@ -158,7 +182,13 @@ def main() -> int:
     for lid, bar, text, speed in LINES:
         if args.only and not (lid in sel_ids or bar in sel_bars):
             continue
-        todo.append((lid, bar, text, args.speed if args.speed is not None else speed))
+        if args.speed is not None:
+            sp = args.speed
+        elif args.plan:
+            sp = SPEED_PLAN.get(lid, speed)
+        else:
+            sp = speed
+        todo.append((lid, bar, text, sp))
 
     if args.dry_run:
         print(f"[dry-run] голос {VOICE_ID}; model={args.model}; строк: {len(todo)}")
