@@ -110,3 +110,9 @@ Key: D# minor / Eb phrygian (тонический центр) — «холодн
 - [ ] 4-нотный мотив повторяется как «клей» между секциями.
 - [ ] Перед хуком и Verse 2 — **срез частот + стоп-тайм 1.5 с** (см. `../../track_production/01_structure_and_timings.md`).
 - [ ] На мастере — headroom под вокал: инструментал в -14..-16 LUFS до вокального микса.
+
+---
+
+## 7. Реализация (14.12.2026)
+
+Бриф больше не «на бумаге»: по нему синтезирован инструментал v1 — см. **`../../track_production/music/`** (движок на Python + numpy/scipy, 19 синтезаторов с нуля) и отчёт **`../../track_production/music/07_instrumental_engine.md`**. Слушать: `track_production/music/preview/instrumental_v1.mp3`.

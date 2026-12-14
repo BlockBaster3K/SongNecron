@@ -8,3 +8,9 @@ track_production/voice/assembled/
 # черновые сборки голоса (пересобираются скриптом, в git не нужны)
 track_production/voice/assembled_fit/
 track_production/voice/assembled/
+
+# музыка: тяжёлые аудио-рендеры не коммитим (пересобираются движком), превью и код — коммитим
+track_production/music/out/*.wav
+track_production/music/out/*.flac
+track_production/music/__pycache__/
+track_production/music/engine/__pycache__/
