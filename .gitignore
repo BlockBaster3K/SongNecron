@@ -4,3 +4,7 @@ track_production/voice/__pycache__/
 track_production/voice/assembled/
 # примечание: gen_otgolosok/ (31 wav) НАМЕРЕННО не игнорируется — его коммитим для сборки
 # assembled/ пересобирается из gen_otgolosok скриптом build_vocal_grid.py
+
+# черновые сборки голоса (пересобираются скриптом, в git не нужны)
+track_production/voice/assembled_fit/
+track_production/voice/assembled/
