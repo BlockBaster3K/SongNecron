@@ -77,7 +77,7 @@ VoiceDesign instruct (RU, если модель принимает):
 Тот же тембр Хрониста, но **ниже на 2–3 полутона в миксе (не питч-шифтом ИИ!), суше, без реверба**.
 Проще: сгенерировать референсом Хрониста, а затем в DAW — лёгкий pitch -2 st (или дубль шёпотом вниз) + полностью сухой сигнал. `instruct`: «same voice, one line only, dead calm, close-mic, no reverb».
 
-### 4.3. ТИШИНА / ШЁПОТ (Intro, Bridge-74, Outro-96, опц. Оклеветанный)
+### 4.3. ТИШИНА / ШЁПОТ (Intro, Bridge-90, Outro-115, опц. Оклеветанный)
 ```
 instruct: Male, ancient, breathy whisper, no voicing, very close to the microphone, slow,
 secretive, cold — as if spoken into the ear in a sealed crypt.
