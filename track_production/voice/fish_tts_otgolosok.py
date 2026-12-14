@@ -88,11 +88,29 @@ def build_request(text: str, speed: float, model: str, temperature: float,
 
 
 def wav_duration(path: str) -> float | None:
+    """Длительность по заголовку wav. Если модель вернула WAV с float/24/32-бит потоком
+    (модуль wave такое не читает), длительность считается по размеру файла: 16 бит = 44.1 кГц моно."""
     try:
         with wave.open(path, "rb") as w:
             return w.getnframes() / float(w.getframerate())
     except Exception:
-        return None
+        try:
+            size = os.path.getsize(path)
+            # ищем фактические sample_rate и bits_per_sample в заголовке fmt-чанка
+            with open(path, "rb") as f:
+                head = f.read(4096)
+            sr, bits, ch = 44100, 16, 1
+            i = head.find(b"fmt ")
+            if i >= 0 and len(head) >= i + 20:
+                ch = int.from_bytes(head[i+10:i+12], "little") or 1
+                sr = int.from_bytes(head[i+12:i+16], "little") or 44100
+                bps = int.from_bytes(head[i+22:i+24], "little")
+                bits = bps if bps else 16
+            if bits <= 0 or ch <= 0 or sr <= 0:
+                return None
+            return max(0.0, (size - 44) * 8.0 / (sr * bits * ch))
+        except Exception:
+            return None
 
 
 def main() -> int:
@@ -106,8 +124,26 @@ def main() -> int:
     ap.add_argument("--top-p", type=float, default=0.7)
     ap.add_argument("--sample-rate", type=int, default=44100)
     ap.add_argument("--dry-run", action="store_true", help="показать запросы, ничего не отправляя")
+    ap.add_argument("--report", default="", help="только отчёт по папке с wav (без запросов к API)")
     ap.add_argument("--retries", type=int, default=2)
     args = ap.parse_args()
+
+    if args.report:
+        d = args.report
+        if not os.path.isdir(d):
+            print(f"нет папки {d}", file=sys.stderr); return 2
+        total = 0.0
+        print(f"# отчёт по папке {d}")
+        for lid, bar, text, speed in LINES:
+            fp = os.path.join(d, f"{lid}.wav")
+            if not os.path.exists(fp):
+                continue
+            dur = wav_duration(fp)
+            size = os.path.getsize(fp)
+            total += dur or 0.0
+            print(f"{lid}: {dur:.2f} с, {size/1024:.0f} КБ  ← {text}")
+        print(f"итого: {total:.1f} с")
+        return 0
 
     sel_ids, sel_bars = set(), set()
     if args.only:
@@ -154,7 +190,11 @@ def main() -> int:
                 req = urllib.request.Request(API_URL, data=body, headers=headers, method="POST")
                 with urllib.request.urlopen(req, timeout=180) as resp:
                     data = resp.read()
-                if not data or data[:4] != b"RIFF":
+                if not data:
+                    raise RuntimeError("пустой ответ")
+                if len(data) < 2048 and data[:1] in (b"{", b"["):
+                    raise RuntimeError(f"API вернул текст вместо аудио ({len(data)} байт): {data[:300]!r}")
+                if data[:4] != b"RIFF":
                     raise RuntimeError(f"ответ не wav ({len(data)} байт): {data[:120]!r}")
                 with open(dest, "wb") as f:
                     f.write(data)
