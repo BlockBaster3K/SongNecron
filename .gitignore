@@ -1,0 +1,5 @@
+# сгенерированное аудио и локальные артефакты — не в git
+track_production/voice/gen_*/
+track_production/voice/__pycache__/
+*.wav
+*.mp3
