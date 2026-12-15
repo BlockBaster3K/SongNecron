@@ -32,10 +32,27 @@
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v2 · разборчивые Некроны · 138 BPM · 3:20 · Necron rap / grimdark industrial trap</div>
+  <div class="sub">микс v2 · разборчивые Некроны · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v4: поющий баритон · 15.12</div>
 
   <div class="card">
-    <h2>0 · Голоса Некронов v3 — демо на Piper (нейро-VITS) <span class="pill new">исследование 15.12</span></h2>
+    <h2>−1 · Голос Некрона v4 — ПОЮЩИЙ баритон (Piper + Praat) <span class="pill new">новое · 15.12</span></h2>
+    <p>После фидбэка «опять как TTS, эмоций нет»: голос больше не читает строку, а <b>поёт её по 16-шаговой сетке
+       лист-шита</b>. Каждый слог синтезируется отдельно (Piper ruslan), затем Praat задаёт ему <b>тембр</b> (Change gender ×0.92),
+       <b>длительность по сетке</b> и <b>мелодию</b> в Eb natural minor на баритоновой тесситуре (B♭2–E♭3, 116–156 Гц):
+       куплеты — речитатив-пение, хук — хорал-чант «Ти-ши-НА — ца-РЯ» (E♭3 E♭3 F3 D♭3 B♭2). Плюс вибрато ~5.5 Гц (~0.35 ст.)
+       с разгоном, «грудной» дубль −5 ст., «толпа» из 3 голосов в хуке, мягкая сатурация и plate. Шёпот — тот же поющий движок → STFT-шёпот
+       (+ тихий тональный призрак −11 дБ). Не «железо» и не робот: живой поющий баритон. Код — <code>voice/nekron_sing.py</code>,
+       анализ эталонов — <code>voice/08_refs_and_singing_v4.md</code>.</p>
+    <audio controls preload="none" src="voice_v4_solo.mp3"></audio>
+    <div class="meta"><span class="pill">solo · только лид (как поёт)</span><span class="pill">32 с · 12 строк</span></div>
+    <audio controls preload="none" src="voice_v4_heavy.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill new">heavy · лид + грудной дубль + толпа + чейн</span></div>
+    <audio controls preload="none" src="voice_v4_mix.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill">heavy поверх минусовки · 0:00–1:10 (duck −1.5 дБ)</span></div>
+  </div>
+
+  <div class="card">
+    <h2>0 · Голоса Некронов v3 — демо на Piper (нейро-VITS) <span class="pill">отвергнуто: «как TTS»</span></h2>
     <p>После фидбэка «espeak звучит роботом»: найдены настоящие русские нейро-голоса <b>Piper</b> (ruslan / dmitri,
        SHA256 = официальные хэши rhasspy/piper-voices). Сравни: <b>натуральная речь</b> и <b>некро-обработка</b>
        (форманты ×0.90, медиана 88–100 Гц, арка фразы +1.5 → −2.5 st, Царь ×0.80/68 Гц, шёпот-STFT, толпа ×4).
