@@ -1,40 +1,43 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-build_nekron_grid.py — голоса НЕКРОНОВ («Хронист», «Царь», толпа-хук, шёпот) по сетке 138 BPM.
+build_nekron_grid.py (v2) — голоса НЕКРОНОВ («Хронист», «Царь», толпа-хук, шёпот) по сетке 138 BPM.
 
 Чем: espeak-ng через python-обёртку `espeakng-loader` (ctypes), DSP — движок `music/engine/core.py`
 (те же биквады/компрессор/свёрточный реверб/дилей, что у минусовки). Никаких внешних бинарей.
 
-Что делает:
-  1. Синтезирует 113 фрагментов по плану PLAN (такт, шаг_старт, шаг_конец, роль, текст).
-     Слот фрагмента = (шаг_конец − шаг_старт) × 1/16; темп речи espeak подбирается под слот
-     перебором rate (90…360, монотонность до 360 подтверждена; выше — espeak «ломается»).
-  2. Прогоняет каждый фрагмент через вокальный чейн по `03_mix_and_master_guide.md` §2–§3 и
-     `voice/00_voice_model_research.md` §4:
-       * Хронист (verse / verse_fast / prehook / hook / outro): HPF 90 · notch 220 · полка 150 +2 ·
-         400 −2 · 2.5k +1.5 · де-эсс 6.5k −3 · комп 3:1 · сатурация · де-эсс #2 · паралл. комп 8:1
-         (−12 дБ) · plate 0.9 с wet 12% · delay 1/4 wet 9%;
-       * хук: HPF 140, де-эсс жёстче (−4) + «толпа»: 3 дубля (pitch −6/+5/+9, rate ±6%, панорама
-         −25%/+25%/−8%, задержки 8/10/12 мс, −6 дБ);
-       * шёпот (intro_whisper / prehook_whisper / bridge_whisper): голос `ru+whisper` (истинный шёпот),
-         HPF 170 · комп 2.5:1 · реверб 1.4 с wet 30% · delay 1/4 wet 12% · HPF 150–200 (по 00 §4.3);
-       * Царь (1 фрагмент, 90): тот же `ru+m2`, pitch 12, ниже на 3 полутона через
-         resample_poly(44, 37) с компенсацией rate×1.189, СУХО (без реверба/дилея);
-       * outro_big (110–111): лид + шёпот-дубль −8 дБ; echo (109/112–113): эхо Хрониста — HPF 300,
-         зал 2.2 с wet 55%, delay 1/4, тихо.
-  3. Калибрует громкость каждого фрагмента по активному RMS полосы 300–4000 Гц к цели роли
-     (по замерам минусовки: mid-band active у бита по секциям: Intro −22.4, V1 −24.7, PreHook −25.0,
-     Hook1 −18.1, V2 −22.4, Hook2 −16.9, Bridge −27.0, Hook3 −16.6, Outro −21.4 дБ;
-     гость в контрольном миксе — −22.5).
-  4. Раскладывает по 16-шаговой сетке (такт N = (N−1)·1.73913 с) в стерео-стем 48 кГц, 115 тактов
-     = 200.000 с → `assembled_nekron/nekron_grid_stem.wav` (+ report.txt).
+Что нового в v2 (после прослушивания микса v1 — «слишком быстро, неразборчиво, шёпота не понять»):
+  1. ОДНА СТРОКА ЛИСТ-ШИТА = ОДИН ЦЕЛЫЙ ФРАГМЕНТ (69 строк вместо 113 обрывков). Строка не режется
+     на куски: паузы внутри строки — управляемые <break>, а не «дырки» между обрывками.
+  2. УМЕРЕННЫЙ ТЕМП: rate 75–240 вместо 300–450 (v1 «форсажил» espeak до 450, чтобы втиснуть обрывки).
+     Единый rate на строку/блок: verse 225, verse_fast 240, хук-ядро 125 / развёртки 170,
+     pre-hook 85, шёпот 70–105, бридж 105–170, Царь 220, аутро 100, эхо 75.
+  3. ИНТОНАЦИЯ через SSML (espeak-ng, флаги espeakSSML|espeakCHARS_UTF8 = 0x11; теги работают и БЕЗ
+     обёртки <speak>, что экономит ~0.12 с на строку):
+       * контур фразы: первая клауза — выше (pitch="40"), финальное слово — ниже и чуть медленнее
+         (pitch="13" rate="88%"); вопрос pre-hook — вверх (pitch="66");
+       * ядро хука — «Тишина — царя.» / «Живой — металл.»: первая клауза высоко (pitch="54"),
+         вторая — низко (pitch="10"), между ними длинная пауза <break 300ms>;
+       * паузы: точка 35–45 мс, тире 55–70 мс (в шёпоте тире = 300–520 мс — «Потом … звёзды»),
+         двоеточие 45–60 мс; никаких «пауз для красоты» — каждая учтена в бюджете строки.
+     SSML-строки пишутся в report.txt — видно ровно то, что ушло в синтез.
+  4. ШЁПОТ — ДВУХСЛОЙНЫЙ «сценический»: чистый `ru+whisper` (истинный шёпот, шум) + тихий звонкий
+     слой `ru+m2` (pitch 12, rng 26) на том же rate и том же тексте, −9 дБ. Слои синхронны (±2–4 %),
+     тихий тон даёт опору согласным — слова читаются, шёпот остаётся шёпотом.
+     Меньше реверба: IR 1.2 с (было 1.4), wet 16–25 % (было 30 %), HPF 140 Гц (было 170), delay 7 %.
+  5. РАСКЛАДКА «анкор на такт + мягкий ранний старт»: строка встаёт на сетку (такт = (N−1)·1.73913 с);
+     если строка длиннее такта, она стартует чуть раньше якоря (early ≤ 0.35–0.55 с) и следующая
+     подтягивается вперёд — без «перепрыгивания» через такты. Дрейфы ≤ ~0.3 с, секции не переполняются.
+  6. Царь (такт 90) — по-прежнему `ru+m2` pitch 12 rng 26, −3 полутона (resample_poly 44/37), СУХО,
+     но rate 220 (было 270): «Царь — слушает.» звучит ровно, в конце — тишина гейта 90-го такта.
+  7. Прочее без изменений: цепи Хрониста/хука/Царя/эха, «толпа» хука (3 дубля), шёпот-октава в
+     110–111, калибровка по активному mid-RMS 300–4000 Гц, хвосты реверба, пик стема ≤ −1.5 dBFS.
+     Роль «Оклеветанный» (Break 37–40) — по 00 §4.4 по умолчанию ВЫКЛ.
 
-Не входит: Отголосок (гость) — это `build_vocal_grid.py`; их сводит `music/engine/mix_v1.py`.
-Роль «Оклеветанный» (Break 37–40) — по 00 §4.4 по умолчанию ВЫКЛ.
+Не входит: Отголосок (гость) — это `build_vocal_grid.py`; их сводит `music/engine/mix_v2.py`.
 
 Запуск:
-    python track_production/voice/build_nekron_grid.py           # весь план
+    python track_production/voice/build_nekron_grid.py               # весь план
     NEKRON_ONLY=1,29,90 python track_production/voice/build_nekron_grid.py  # только эти такты (тест)
 
 Нужно: numpy, scipy, soundfile, espeakng-loader  (pip install espeakng-loader)
@@ -43,6 +46,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -68,142 +72,120 @@ SR_ES = 22050                                        # частота синте
 TSAR_UP, TSAR_DOWN = 44, 37                          # Царь: −3 полутона (37/44 = 0.8409), длина ×1.189
 SRC_UP, SRC_DOWN = 320, 147                          # 22050 → 48000 (48000/22050 = 320/147)
 
-# ----------------------------------------------------------------------------- план (113 фрагментов)
-# (такт, шаг_старт, шаг_конец, роль, текст). Шаги — 1..16 внутри такта (1.0 = 1-я доля).
-# Источники: 02_lyric_sheet.md (слоговая сетка), 06_structure_v2.md (структура 2.0), 00_track_bible.md Q10.
+# ----------------------------------------------------------------------------- план (69 строк)
+# (такт, роль, rate, текст). Текст — строка лист-шита 02_lyric_sheet.md целиком (тире «—» сохранено:
+# композер SSML превращает его в паузу <break>). rate — espeak-ng (units/s; 175 ≈ обычная речь):
+#   verse 225 · verse_fast 240 · хук-ядро 125 / развёртки 170 · pre-hook 85 · шёпот 70–105 ·
+#   бридж 105–170 · Царь 220 · аутро/биг 100 · эхо 75.
 PLAN = [
-    (  1,  1.00, 15.80, "intro_whisper", "В начале была тишина."),
-    (  3,  1.00,  4.40, "intro_whisper", "Потом"),
-    (  3, 11.00, 15.00, "intro_whisper", "звёзды."),
-    (  4,  1.00,  4.40, "intro_whisper", "Потом"),
-    (  4, 11.00, 15.00, "intro_whisper", "печь."),
-    (  5,  1.00,  4.40, "intro_whisper", "Потом"),
-    (  5, 11.00, 15.00, "intro_whisper", "мы."),
-    (  6,  1.00, 15.80, "intro_whisper", "Шестьдесят миллионов лет."),
-    (  7,  1.00,  5.40, "intro_whisper", "Сон"),
-    (  7,  6.00, 10.40, "intro_whisper", "без"),
-    (  7, 11.00, 15.00, "intro_whisper", "снов."),
-    (  8,  1.00,  5.80, "intro_whisper", "Подъём."),
-    (  9,  1.00, 10.40, "verse", "Шестьдесят миллионов"),
-    (  9, 11.90, 15.80, "verse", "ни вдоха."),
-    ( 10,  1.00,  4.80, "verse", "Гробница спит."),
-    ( 10,  5.20,  8.30, "verse", "Проснулся."),
-    ( 10,  8.75, 15.80, "verse", "Здравствуй, эпоха."),
-    ( 11,  1.00,  4.60, "verse", "Не дышу"),
-    ( 11,  6.00, 15.80, "verse", "я помню, как дышали."),
-    ( 12,  1.00,  4.40, "verse", "Мы в печь"),
-    ( 12,  4.90,  8.60, "verse", "шагали."),
-    ( 12,  9.57, 15.80, "verse", "Там — замолчали."),
-    ( 13,  1.00, 15.80, "verse", "Звёздный обманщик сделал предложение:"),
-    ( 14,  1.00, 15.80, "verse", "Вечность — в обмен на полное подчинение."),
-    ( 15,  1.00, 15.80, "verse", "Нам обещали вечность — вышла пустота."),
-    ( 16,  1.00, 15.80, "verse", "А в теле — не душа, а немота."),
-    ( 17,  1.00, 15.80, "verse_fast", "Я не повышаю голос — поднимаю мёртвых."),
-    ( 18,  1.00, 15.80, "verse_fast", "Я не считаю трупы — я считаю поголовье."),
-    ( 19,  1.00, 15.80, "verse_fast", "А после приговора — тишина и безголовье."),
-    ( 20,  1.00,  9.90, "verse_fast", "И если ты из твёрдых"),
-    ( 20, 10.30, 15.80, "verse_fast", "станешь из стёртых."),
-    ( 21,  1.00, 15.80, "verse", "Вы построили храм на моей могиле."),
-    ( 22,  1.00, 15.80, "verse", "Вы пели псалмы — вы меня разбудили."),
-    ( 23,  1.00, 15.80, "verse", "Я не веду с вами переговоров."),
-    ( 24,  1.00,  5.40, "verse", "Я не судья."),
-    ( 24,  5.90, 10.40, "verse", "Я — приговор."),
-    ( 24, 11.70, 15.80, "verse", "Без разговоров."),
-    ( 25,  1.00, 12.00, "prehook", "Ты ещё дышишь?"),
-    ( 26,  1.00, 12.00, "prehook", "Ты ещё дышишь?"),
-    ( 27,  1.00,  3.80, "prehook_whisper", "Тише."),
-    ( 28,  1.00,  6.60, "prehook_whisper", "Тише…"),
-    ( 29,  1.00,  4.20, "hook1", "Тишина"),
-    ( 29, 11.00, 15.60, "hook1", "царя"),
-    ( 30,  1.00,  8.66, "hook1", "Это не милость."),
-    ( 30,  9.14, 15.80, "hook1", "Это — приговор."),
-    ( 31,  1.00,  4.20, "hook1", "Тишина"),
-    ( 31, 11.00, 15.60, "hook1", "царя"),
-    ( 32,  1.00,  9.40, "hook1", "Это не пауза."),
-    ( 32, 10.62, 15.80, "hook1", "Это — приговор."),
-    ( 33,  1.00,  4.20, "hook1", "Живой"),
-    ( 33, 11.00, 15.60, "hook1", "металл"),
-    ( 34,  1.00,  6.67, "hook1", "Это не смерть."),
-    ( 34,  8.00, 15.80, "hook1", "Это — возвращение."),
-    ( 35,  1.00,  4.20, "hook1", "Живой"),
-    ( 35, 11.00, 15.60, "hook1", "металл"),
-    ( 36,  1.00,  6.93, "hook1", "Это не сон."),
-    ( 36,  7.58, 15.80, "hook1", "Это — пробуждение."),
-    ( 75,  1.00,  4.20, "hook2", "Тишина"),
-    ( 75, 11.00, 15.60, "hook2", "царя"),
-    ( 76,  1.00,  8.66, "hook2", "Это не милость."),
-    ( 76,  9.14, 15.80, "hook2", "Это — приговор."),
-    ( 77,  1.00,  4.20, "hook2", "Тишина"),
-    ( 77, 11.00, 15.60, "hook2", "царя"),
-    ( 78,  1.00,  9.40, "hook2", "Это не пауза."),
-    ( 78, 10.62, 15.80, "hook2", "Это — приговор."),
-    ( 79,  1.00,  4.20, "hook2", "Живой"),
-    ( 79, 11.00, 15.60, "hook2", "металл"),
-    ( 80,  1.00,  6.67, "hook2", "Это не смерть."),
-    ( 80,  8.00, 15.80, "hook2", "Это — возвращение."),
-    ( 81,  1.00,  4.20, "hook2", "Живой"),
-    ( 81, 11.00, 15.60, "hook2", "металл"),
-    ( 82,  1.00,  6.93, "hook2", "Это не сон."),
-    ( 82,  7.58, 15.80, "hook2", "Это — пробуждение."),
-    ( 83,  1.00, 15.80, "bridge_whisper", "Шестьдесят миллионов"),
-    ( 84,  1.00,  6.00, "bridge_whisper", "я не спал."),
-    ( 84, 12.00, 15.00, "bridge_whisper", "Я ждал."),
-    ( 85,  1.00, 15.80, "bridge_whisper", "Шестьдесят миллионов"),
-    ( 86,  1.00,  5.70, "bridge_whisper", "я не ждал."),
-    ( 86, 11.18, 15.80, "bridge_whisper", "Я считал."),
-    ( 88,  1.00, 15.80, "bridge_whisper", "Ты называешь это тишиной."),
-    ( 89,  1.00,  9.26, "bridge_whisper", "Я называю это"),
-    ( 89,  9.88, 15.80, "bridge_whisper", "царской тишиной."),
-    ( 90,  8.80, 15.90, "tsar", "Царь — слушает."),
-    ( 91,  1.00,  4.20, "hook3", "Тишина"),
-    ( 91, 11.00, 15.60, "hook3", "царя"),
-    ( 92,  1.00,  8.66, "hook3", "Это не милость."),
-    ( 92,  9.14, 15.80, "hook3", "Это — приговор."),
-    ( 93,  1.00,  4.20, "hook3", "Тишина"),
-    ( 93, 11.00, 15.60, "hook3", "царя"),
-    ( 94,  1.00,  9.40, "hook3", "Это не пауза."),
-    ( 94, 10.62, 15.80, "hook3", "Это — приговор."),
-    ( 95,  1.00,  4.20, "hook3", "Живой"),
-    ( 95, 11.00, 15.60, "hook3", "металл"),
-    ( 96,  1.00,  6.67, "hook3", "Это не смерть."),
-    ( 96,  8.00, 15.80, "hook3", "Это — возвращение."),
-    ( 97,  1.00,  4.20, "hook3", "Живой"),
-    ( 97, 11.00, 15.60, "hook3", "металл"),
-    ( 98,  1.00,  6.93, "hook3", "Это не сон."),
-    ( 98,  7.58, 15.80, "hook3", "Это — пробуждение."),
-    (104,  1.00, 11.00, "outro", "Мы не умерли."),
-    (105,  1.00, 14.00, "outro", "Мы переехали."),
-    (106,  1.00,  6.60, "outro", "Из плоти"),
-    (106, 11.00, 15.00, "outro", "в металл."),
-    (107,  1.00,  6.30, "outro", "Из металла"),
-    (107, 10.25, 15.80, "outro", "в тишину."),
-    (108,  1.00,  4.50, "outro", "В вашу"),
-    (108, 10.20, 15.80, "outro", "тишину."),
-    (109,  1.00, 12.00, "echo", "В вашу тишину."),
-    (110,  1.00,  6.00, "outro_big", "Царь встал."),
-    (111,  1.00,  4.80, "outro_big", "Приговор"),
-    (111,  6.00, 11.40, "outro_big", "исполнен."),
-    (112,  1.00,  7.00, "echo", "исполнен"),
-    (113,  2.00,  8.00, "echo", "исполнен"),
+    # --- INTRO (1–8): шёпот-Хронист, медленно, паузы «Потом … звёзды»
+    (  1, "intro_whisper",   75, "В начале была тишина."),
+    (  3, "intro_whisper",   75, "Потом — звёзды."),
+    (  4, "intro_whisper",   75, "Потом — печь."),
+    (  5, "intro_whisper",   75, "Потом — мы."),
+    (  6, "intro_whisper",   75, "Шестьдесят миллионов лет."),
+    (  7, "intro_whisper",   75, "Сон без снов."),
+    (  8, "intro_whisper",   75, "Подъём."),
+    # --- VERSE 1 (9–24): Хронист; блок A/B/D — verse 225, блок C (панч-блок) — verse_fast 240
+    (  9, "verse",          225, "Шестьдесят миллионов — ни вдоха."),
+    ( 10, "verse",          225, "Гробница спит. Проснулся. Здравствуй, эпоха."),
+    ( 11, "verse",          225, "Не дышу — я помню, как дышали."),
+    ( 12, "verse",          225, "Мы в печь — шагали. Там — замолчали."),
+    ( 13, "verse",          225, "Звёздный обманщик сделал предложение:"),
+    ( 14, "verse",          225, "Вечность — в обмен на полное подчинение."),
+    ( 15, "verse",          225, "Нам обещали вечность — вышла пустота."),
+    ( 16, "verse",          225, "А в теле — не душа, а немота."),
+    ( 17, "verse_fast",     240, "Я не повышаю голос — поднимаю мёртвых."),
+    ( 18, "verse_fast",     240, "Я не считаю трупы — я считаю поголовье."),
+    ( 19, "verse_fast",     240, "А после приговора — тишина и безголовье."),
+    ( 20, "verse_fast",     240, "И если ты из твёрдых — станешь из стёртых."),
+    ( 21, "verse",          225, "Вы построили храм на моей могиле."),
+    ( 22, "verse",          225, "Вы пели псалмы — вы меня разбудили."),
+    ( 23, "verse",          225, "Я не веду с вами переговоров."),
+    ( 24, "verse",          225, "Я не судья. Я — приговор. Без разговоров."),
+    # --- PRE-HOOK (25–28): вопросы вверх, «Тише» — шёпот
+    ( 25, "prehook",         85, "Ты ещё дышишь?"),
+    ( 26, "prehook",         85, "Ты ещё дышишь?"),
+    ( 27, "prehook_whisper", 70, "Тише."),
+    ( 28, "prehook_whisper", 70, "Тише…"),
+    # --- HOOK 1 (29–36): ядро 125 (высоко → низко, пауза 300 мс) / развёртки 170
+    ( 29, "hook1",          125, "Тишина — царя."),
+    ( 30, "hook1",          170, "Это не милость. Это — приговор."),
+    ( 31, "hook1",          125, "Тишина — царя."),
+    ( 32, "hook1",          170, "Это не пауза. Это — приговор."),
+    ( 33, "hook1",          125, "Живой — металл."),
+    ( 34, "hook1",          170, "Это не смерть. Это — возвращение."),
+    ( 35, "hook1",          125, "Живой — металл."),
+    ( 36, "hook1",          170, "Это не сон. Это — пробуждение."),
+    # --- HOOK 2 (75–82): то же
+    ( 75, "hook2",          125, "Тишина — царя."),
+    ( 76, "hook2",          170, "Это не милость. Это — приговор."),
+    ( 77, "hook2",          125, "Тишина — царя."),
+    ( 78, "hook2",          170, "Это не пауза. Это — приговор."),
+    ( 79, "hook2",          125, "Живой — металл."),
+    ( 80, "hook2",          170, "Это не смерть. Это — возвращение."),
+    ( 81, "hook2",          125, "Живой — металл."),
+    ( 82, "hook2",          170, "Это не сон. Это — пробуждение."),
+    # --- BRIDGE (83–90): шёпот; 83–86 медленно (105), 88–90 — 160–170, Царь — 220, сухо
+    ( 83, "bridge_whisper", 105, "Шестьдесят миллионов"),
+    ( 84, "bridge_whisper", 105, "я не спал. Я ждал."),
+    ( 85, "bridge_whisper", 105, "Шестьдесят миллионов"),
+    ( 86, "bridge_whisper", 105, "я не ждал. Я считал."),
+    ( 88, "bridge_whisper", 160, "Ты называешь это тишиной."),
+    ( 89, "bridge_whisper", 160, "Я называю это — царской тишиной."),
+    ( 90, "bridge_whisper", 170, "Царь не говорит."),
+    ( 90, "tsar",           220, "Царь — слушает."),
+    # --- HOOK 3 (91–98): то же
+    ( 91, "hook3",          125, "Тишина — царя."),
+    ( 92, "hook3",          170, "Это не милость. Это — приговор."),
+    ( 93, "hook3",          125, "Тишина — царя."),
+    ( 94, "hook3",          170, "Это не пауза. Это — приговор."),
+    ( 95, "hook3",          125, "Живой — металл."),
+    ( 96, "hook3",          170, "Это не смерть. Это — возвращение."),
+    ( 97, "hook3",          125, "Живой — металл."),
+    ( 98, "hook3",          170, "Это не сон. Это — пробуждение."),
+    # --- OUTRO (104–115): сухо, близко; эхо — 109 / 112–113
+    (104, "outro",          100, "Мы не умерли."),
+    (105, "outro",          100, "Мы переехали."),
+    (106, "outro",          100, "Из плоти — в металл."),
+    (107, "outro",          100, "Из металла — в тишину."),
+    (108, "outro",          100, "В вашу тишину."),
+    (109, "echo",            75, "В вашу тишину."),
+    (110, "outro_big",      100, "Царь встал."),
+    (111, "outro_big",      100, "Приговор исполнен."),
+    (112, "echo",            75, "исполнен"),
+    (113, "echo",            75, "исполнен"),
+]
+# порядок внутри такта (в 90-м сначала шёпот Хрониста, потом Царь)
+_ORDER = {"bridge_whisper": 0, "tsar": 1}
+PLAN.sort(key=lambda r: (r[0], _ORDER.get(r[1], 0)))
+
+# --- границы секций (для клампа раннего старта и контроля переполнения)
+SECTIONS = [
+    ("Intro", 1, 9), ("Verse1", 9, 25), ("PreHook", 25, 29), ("Hook1", 29, 37),
+    ("Hook2", 75, 83), ("Bridge", 83, 91), ("Hook3", 91, 99), ("Outro", 104, 116),
 ]
 
 # ----------------------------------------------------------------------------- роли
-# voice/pitch/range — espeak-ng (pitch 0..99, range 0..99; см. пробы: ru+m2 pitch 20 → F0 ≈77 Гц).
-# target — целевой активный RMS полосы 300–4000 Гц, dBFS (после цепи); tail — длина хвоста после речи.
+# voice/pitch/range — espeak-ng (0..99). early — насколько строка может стартовать раньше якоря такта
+# (если она длиннее такта), gap — минимальный зазор после предыдущей строки.
+# target — целевой активный RMS полосы 300–4000 Гц, dBFS (после цепи); tail — хвост после речи.
+# chain: lead — Хронист · hook — хук (+толпа) · whisper — шёпот (двухслойный) · tsar — Царь (сухо) ·
+#        outro — аутро (сухо) · big — outro_big (+шёпот-октава) · echo — эхо (зал 2.2 с).
 ROLES = {
-    "intro_whisper":   dict(voice="ru+whisper", pitch=26, rng=30, cap=300, chain="whisper", target=-24.5, tail=1.4),
-    "verse":           dict(voice="ru+m2",      pitch=26, rng=45, cap=360, chain="lead",    target=-22.5, tail=0.8),
-    "verse_fast":      dict(voice="ru+m2",      pitch=24, rng=40, cap=360, chain="lead",    target=-22.0, tail=0.7),
-    "prehook":         dict(voice="ru+m2",      pitch=32, rng=55, cap=360, chain="lead",    target=-22.5, tail=0.8),
-    "prehook_whisper": dict(voice="ru+whisper", pitch=28, rng=30, cap=300, chain="whisper", target=-25.5, tail=1.0),
-    "hook1":           dict(voice="ru+m2",      pitch=22, rng=55, cap=360, chain="hook",    target=-16.8, tail=0.6, crowd=True),
-    "hook2":           dict(voice="ru+m2",      pitch=22, rng=55, cap=360, chain="hook",    target=-15.8, tail=0.6, crowd=True),
-    "hook3":           dict(voice="ru+m2",      pitch=22, rng=55, cap=360, chain="hook",    target=-15.5, tail=0.6, crowd=True),
-    "bridge_whisper":  dict(voice="ru+whisper", pitch=22, rng=30, cap=300, chain="whisper", target=-24.5, tail=1.4),
-    "tsar":            dict(voice="ru+m2",      pitch=12, rng=26, cap=360, chain="tsar",    target=-19.8, tail=0.06, tsar=True),
-    "outro":           dict(voice="ru+m2",      pitch=24, rng=40, cap=360, chain="outro",   target=-20.2, tail=0.6),
-    "outro_big":       dict(voice="ru+m2",      pitch=20, rng=50, cap=360, chain="big",     target=-18.6, tail=0.8, octave_whisper=True),
-    "echo":            dict(voice="ru+m2",      pitch=24, rng=40, cap=360, chain="echo",    target=-26.5, tail=2.0),
+    "intro_whisper":   dict(voice="ru+whisper", pitch=26, rng=30, early=0.30, gap=0.08, chain="whisper", target=-24.5, tail=1.0, wet=0.25),
+    "verse":           dict(voice="ru+m2",      pitch=26, rng=45, early=0.35, gap=0.05, chain="lead",    target=-22.5, tail=0.8),
+    "verse_fast":      dict(voice="ru+m2",      pitch=24, rng=45, early=0.35, gap=0.05, chain="lead",    target=-22.0, tail=0.7),
+    "prehook":         dict(voice="ru+m2",      pitch=32, rng=55, early=0.20, gap=0.08, chain="lead",    target=-22.5, tail=0.8),
+    "prehook_whisper": dict(voice="ru+whisper", pitch=28, rng=30, early=0.20, gap=0.08, chain="whisper", target=-25.5, tail=0.8, wet=0.20),
+    "hook1":           dict(voice="ru+m2",      pitch=22, rng=55, early=0.35, gap=0.05, chain="hook",    target=-16.8, tail=0.6, crowd=True),
+    "hook2":           dict(voice="ru+m2",      pitch=22, rng=55, early=0.35, gap=0.05, chain="hook",    target=-15.8, tail=0.6, crowd=True),
+    "hook3":           dict(voice="ru+m2",      pitch=22, rng=55, early=0.35, gap=0.05, chain="hook",    target=-15.5, tail=0.6, crowd=True),
+    "bridge_whisper":  dict(voice="ru+whisper", pitch=22, rng=30, early=0.35, gap=0.05, chain="whisper", target=-24.5, tail=0.6, wet=0.16),
+    "tsar":            dict(voice="ru+m2",      pitch=12, rng=26, early=0.55, gap=0.05, chain="tsar",    target=-19.8, tail=0.06, tsar=True),
+    "outro":           dict(voice="ru+m2",      pitch=24, rng=40, early=0.40, gap=0.06, chain="outro",   target=-20.2, tail=0.6),
+    "outro_big":       dict(voice="ru+m2",      pitch=20, rng=50, early=0.40, gap=0.06, chain="big",     target=-18.6, tail=0.8, octave_whisper=True),
+    "echo":            dict(voice="ru+m2",      pitch=24, rng=40, early=0.00, gap=0.06, chain="echo",    target=-26.5, tail=2.0),
 }
 # «толпа» в хуке: (Δpitch, ×rate, панорама, задержка с, Δуровня дБ) — 00_voice_model_research.md §4.5
 CROWD = [
@@ -212,10 +194,148 @@ CROWD = [
     (+9, 1.00, -0.08, 0.012, -7.0),
 ]
 
+# ----------------------------------------------------------------------------- сценический SSML
+# Профили пауз (мс) по ролям: period / colon / dash / ellipsis / comma.
+# Это единственные паузы внутри строки: между словами espeak держит собственную микропаузу.
+PAUSE = {
+    "intro_whisper":   dict(period=160, colon=160, dash=520, ellipsis=300, comma=140),
+    "prehook_whisper": dict(period=140, colon=140, dash=300, ellipsis=300, comma=120),
+    "bridge_whisper":  dict(period=380, colon=150, dash=130, ellipsis=260, comma=110),
+    "verse":           dict(period=45,  colon=60,  dash=70,  ellipsis=150, comma=55),
+    "verse_fast":      dict(period=35,  colon=45,  dash=55,  ellipsis=140, comma=45),
+    "prehook":         dict(period=70,  colon=80,  dash=110, ellipsis=150, comma=70),
+    "hook1":           dict(period=55,  colon=70,  dash=300, ellipsis=150, comma=60),
+    "hook2":           dict(period=55,  colon=70,  dash=300, ellipsis=150, comma=60),
+    "hook3":           dict(period=55,  colon=70,  dash=300, ellipsis=150, comma=60),
+    "tsar":            dict(period=90,  colon=90,  dash=140, ellipsis=150, comma=90),
+    "outro":           dict(period=70,  colon=90,  dash=220, ellipsis=150, comma=80),
+    "outro_big":       dict(period=80,  colon=90,  dash=140, ellipsis=150, comma=90),
+    "echo":            dict(period=80,  colon=80,  dash=110, ellipsis=150, comma=80),
+}
+# Абсолютные питч-контуры (шкала espeak 0..99; базовый pitch роли ≈ 22–32):
+#   hi — первая клауза (заход), lo — финальное слово (+ end_rate — его лёгкое замедление),
+#   question — последнее слово вопроса (вверх), core_hi/core_lo — ядро хука «Тишина — царя».
+CONTOUR = {
+    "verse":      dict(hi="40", lo="13", end_rate="88%"),
+    "verse_fast": dict(hi="42", lo="13", end_rate="90%"),
+    "prehook":    dict(hi="52", lo="18", end_rate="88%", question="66"),
+    "hook1":      dict(hi="50", lo="11", end_rate="86%", core_hi="54", core_lo="10"),
+    "hook2":      dict(hi="50", lo="11", end_rate="86%", core_hi="54", core_lo="10"),
+    "hook3":      dict(hi="50", lo="11", end_rate="86%", core_hi="54", core_lo="10"),
+    "tsar":       dict(),
+    "outro":      dict(hi="38", lo="14", end_rate="88%"),
+    "outro_big":  dict(hi="42", lo="12", end_rate="86%"),
+    "echo":       dict(hi="36", lo="15", end_rate="90%"),
+    "intro_whisper":   dict(), "prehook_whisper": dict(), "bridge_whisper": dict(),
+}
+# ядро хука (H-A: «ядро → развёртка»): эти строки получают ядровый контур и длинную паузу
+HOOK_CORE = {"Тишина — царя.", "Живой — металл."}
+WHISPER_ROLES = {"intro_whisper", "prehook_whisper", "bridge_whisper"}
+
+
+def _split_clauses(text: str):
+    """→ [(clause, sep)]; sep ∈ '.', ':', '—', '…', '?', '!' или '' (последняя клауза)."""
+    t = text.strip()
+    out, cur, i = [], "", 0
+    while i < len(t):
+        ch = t[i]
+        if ch in ".?!…:—–":
+            sep = "—" if ch in "—–" else ch
+            if ch == "." and i + 1 < len(t) and t[i + 1] == "…":
+                sep = "…"
+                i += 1
+            cur = cur.strip()
+            if cur:
+                out.append((cur, sep))
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    cur = cur.strip()
+    if cur:
+        out.append((cur, ""))
+    return out
+
+
+def _split_last_word(clause: str):
+    m = re.search(r'^(.*?)([А-Яа-яЁёA-Za-z0-9-]+)([,.!?…:]*)$', clause)
+    if not m:
+        return clause, None, ""
+    return m.group(1), m.group(2), m.group(3)
+
+
+def _pause_for(P, sep):
+    return {".": P["period"], ":": P["colon"], "—": P["dash"], "…": P["ellipsis"],
+            "?": P["period"], "!": P["period"]}.get(sep, P["comma"])
+
+
+def stage_ssml(text: str, role: str) -> str:
+    """Строка лист-шита → строка SSML для espeak-ng (без обёртки <speak>: теги сами по себе работают).
+    Шёпот и Царь — только паузы (без питч-контуров); голосовые роли — контур «заход высоко → финал низко»."""
+    t = text.strip()
+    if "<" in t:
+        return t
+    P = PAUSE.get(role, PAUSE["verse"])
+    cls = _split_clauses(t)
+    if len(cls) == 0:
+        return t
+    C = CONTOUR.get(role, {})
+    whisper_like = (role in WHISPER_ROLES) or (role == "tsar") or (not C)
+    out = []
+    n = len(cls)
+    is_q = cls[-1][1] == "?"
+    for i, (c, sep) in enumerate(cls):
+        last = (i == n - 1)
+        body = c
+        if not whisper_like and n == 1 and C and not (is_q and C.get("question")):
+            # однокраузная строка: первое слово — заход (hi), последнее — финал (lo + end_rate)
+            words = body.split()
+            if len(words) >= 3:
+                head, mid, tail_w = words[0], words[1:-1], words[-1]
+                wl, w, tl = _split_last_word(tail_w)
+                attrs = f'pitch="{C["lo"]}" rate="{C["end_rate"]}"'
+                fin = (f'{wl}<prosody {attrs}>{w}</prosody>{tl}' if w else
+                       f'<prosody {attrs}>{tail_w}</prosody>')
+                out.append(f'<prosody pitch="{C["hi"]}">{head}</prosody> ' + " ".join(mid + [fin]))
+                out.append(sep or "")
+                continue
+        if not whisper_like:
+            if is_q and last and sep == "?" and C.get("question"):
+                wl, w, tail = _split_last_word(body)
+                body = (f'{wl}<prosody pitch="{C["question"]}">{w}</prosody>{tail}' if w else
+                        f'<prosody pitch="{C["question"]}">{body}</prosody>')
+            elif role.startswith("hook") and t in HOOK_CORE:
+                if last:
+                    wl, w, tail = _split_last_word(body)
+                    attrs = f'pitch="{C["core_lo"]}" rate="{C["end_rate"]}"'
+                    body = (f'{wl}<prosody {attrs}>{w}</prosody>{tail}' if w else
+                            f'<prosody {attrs}>{body}</prosody>')
+                else:
+                    body = f'<prosody pitch="{C["core_hi"]}">{body}</prosody>'
+            elif last and n > 1:
+                wl, w, tail = _split_last_word(body)
+                attrs = f'pitch="{C["lo"]}" rate="{C["end_rate"]}"'
+                body = (f'{wl}<prosody {attrs}>{w}</prosody>{tail}' if w else
+                        f'<prosody {attrs}>{body}</prosody>')
+            elif i == 0 and n > 1 and C.get("hi"):
+                body = f'<prosody pitch="{C["hi"]}">{body}</prosody>'
+        out.append(body)
+        if last:
+            out.append(sep or "")
+            continue
+        out.append(f'<break time="{_pause_for(P, sep)}ms"/> ')
+    s = "".join(out)
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s+([,.?!…:])", r"\1", s)
+    return s
+
+
 # ----------------------------------------------------------------------------- espeak-ng (ctypes)
 _LIB = None
 _CB = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(ctypes.c_short), ctypes.c_int, ctypes.c_void_p)
 _CB_REF = None
+_ES_FLAGS_SSML = 0x11          # espeakSSML | espeakCHARS_UTF8 (0x10 | 0x01)
+_ES_FLAGS_TEXT = 1             # espeakCHARS_UTF8
 
 
 def es_init():
@@ -243,7 +363,8 @@ def es_init():
 
 
 def es_synth(voice: str, text: str, rate: int = 175, pitch: int = 26, rng: int = 45, volume: int = 100) -> np.ndarray:
-    """Синтез строки (UTF-8) → моно float32 @ 22050. Параметры: 1=rate, 2=volume, 3=pitch, 4=range."""
+    """Синтез строки (UTF-8; если есть теги — SSML) → моно float32 @ 22050.
+    Параметры espeak: 1=rate, 2=volume, 3=pitch, 4=range. SSML-флаги — когда в тексте есть '<'."""
     global _CB_REF
     lib = es_init()
     if lib.espeak_SetVoiceByName(voice.encode()) != 0:
@@ -262,7 +383,8 @@ def es_synth(voice: str, text: str, rate: int = 175, pitch: int = 26, rng: int =
     _CB_REF = _CB(_cb)                     # держим ссылку, пока идёт синтез
     lib.espeak_SetSynthCallback(_CB_REF)
     b = text.encode("utf-8")
-    lib.espeak_Synth(b, len(b), 0, 0, 0, 1, None, None)   # flags=1 (позиции/utf8) — как в пробах
+    flags = _ES_FLAGS_SSML if "<" in text else _ES_FLAGS_TEXT
+    lib.espeak_Synth(b, len(b), 0, 0, 0, flags, None, None)
     lib.espeak_Synchronize()
     if not chunks:
         return np.zeros(1, dtype=np.float32)
@@ -307,39 +429,22 @@ def to_48k_tsar(a: np.ndarray) -> np.ndarray:
     return to_48k(b)
 
 
-def fit_rate(clean: str, voice: str, pitch: int, rng: int, target_dur: float, cap: int = 360,
-             tsar: bool = False) -> tuple[int, np.ndarray, float]:
-    """Подбор rate под слот: |длительность − target_dur| минимальна, rate ≤ cap (360).
-    Перебор (не бисекция): зависимость длительности от rate у espeak местами немонотонна.
-    Если и на cap фрагмент не влезает — «форсаж» до 480 (только для не-шёпота и не-Царя).
-    Возвращает (rate, синтез, длит_итог); длит_итог — в секундах после ресемпла (Царь ×44/37)."""
-    k = (TSAR_UP / TSAR_DOWN) if tsar else 1.0
-    best = None
-    rates = list(range(90, min(cap, 360) + 1, 20))
-    for r in rates:
-        a = es_synth(voice, clean, r, pitch, rng)
-        d = speech_len(a) * k
-        err = abs(d - target_dur)
-        if best is None or err < best[0] - 1e-9:
-            best = (err, r, a, d)
-    r0 = best[1]
-    for r in sorted({max(90, r0 - 10), min(cap, 360), r0 + 10}):
-        if r == r0:
-            continue
-        a = es_synth(voice, clean, r, pitch, rng)
-        d = speech_len(a) * k
-        err = abs(d - target_dur)
-        if err < best[0] - 1e-9:
-            best = (err, r, a, d)
-    # «форсаж»: не влезает даже на cap → расширить перебор до 480 (минимум ошибки сохраняется,
-    # принимаем только если длительность стала ближе к слоту и ≤ target_dur)
-    if best[3] > target_dur * 1.03 and not tsar and not voice.endswith("whisper"):
-        for r in range(380, 481, 10):
-            a = es_synth(voice, clean, r, pitch, rng)
-            d = speech_len(a) * k
-            if d <= target_dur and abs(d - target_dur) < best[0]:
-                best = (abs(d - target_dur), r, a, d)
-    return best[1], best[2], best[3]
+def _norm_peak(x: np.ndarray, peak_db: float = -3.0) -> np.ndarray:
+    x = C.stereo(x)
+    p = float(np.max(np.abs(x))) + 1e-12
+    return (x * np.float32(C.db(peak_db) / p)).astype(np.float32)
+
+
+def _layer(whisper_raw: np.ndarray, m2_raw: np.ndarray, gain_db: float = -9.0) -> np.ndarray:
+    """«Сценический шёпот»: чистый шёпот + тихий звонкий слой (тот же текст/rate, pitch 12 rng 26).
+    Слои синхронны (±2–4 %), тихий тон даёт опору согласным — шёпот читается, оставаясь шёпотом."""
+    a = whisper_raw / (float(np.max(np.abs(whisper_raw))) + 1e-12)
+    b = m2_raw / (float(np.max(np.abs(m2_raw))) + 1e-12)
+    n = max(len(a), len(b))
+    y = np.zeros(n, dtype=np.float32)
+    y[:len(a)] += a
+    y[:len(b)] += b * np.float32(C.db(gain_db))
+    return y
 
 
 # ----------------------------------------------------------------------------- вокальный чейн (03 §2–§3)
@@ -367,12 +472,6 @@ def reverb_tail(x: np.ndarray, ir: np.ndarray, wet: float, tail: float,
     return y
 
 
-def _norm_peak(x: np.ndarray, peak_db: float = -3.0) -> np.ndarray:
-    x = C.stereo(x)
-    p = float(np.max(np.abs(x))) + 1e-12
-    return (x * np.float32(C.db(peak_db) / p)).astype(np.float32)
-
-
 def chain_lead(x: np.ndarray, hpf: float = 90.0, deess: float = -3.0) -> np.ndarray:
     """Хронист: HPF · notch · EQ · де-эсс · комп 3:1 · сатурация · де-эсс #2 · паралл. комп 8:1."""
     y = _norm_peak(x, -3.0)
@@ -381,7 +480,7 @@ def chain_lead(x: np.ndarray, hpf: float = 90.0, deess: float = -3.0) -> np.ndar
              ("notch", 220.0, 3.0),
              ("lowshelf", 150.0, 2.0, 0.7),
              ("peak", 400.0, -2.0, 2.0),
-             ("peak", 2500.0, 1.5, 1.2),
+             ("peak", 2500.0, 2.0, 1.2),
              ("peak", 6500.0, deess, 1.5))
     y = C.compressor(y, threshold_db=-16.0, ratio=3.0, attack=0.010, release=0.060,
                      knee_db=6.0, makeup_db=3.0)
@@ -392,9 +491,9 @@ def chain_lead(x: np.ndarray, hpf: float = 90.0, deess: float = -3.0) -> np.ndar
 
 
 def chain_whisper(x: np.ndarray) -> np.ndarray:
-    """Шёпот: HPF 170 · комп 2.5:1 · лёгкий подъём 3k."""
+    """Шёпот (двухслойный): HPF 140 · presence 3k +2.5 · де-эсс · комп 2.5:1."""
     y = _norm_peak(x, -3.0)
-    y = C.eq(y, ("highpass", 170.0, 0.707), ("peak", 3000.0, 1.5, 1.2), ("peak", 6500.0, -2.0, 1.5))
+    y = C.eq(y, ("highpass", 140.0, 0.707), ("peak", 3000.0, 2.5, 1.2), ("peak", 6500.0, -2.0, 1.5))
     return C.compressor(y, threshold_db=-18.0, ratio=2.5, attack=0.008, release=0.070,
                         knee_db=6.0, makeup_db=3.0)
 
@@ -421,19 +520,19 @@ _IR = {}
 
 
 def get_ir(kind: str) -> np.ndarray:
-    """Общие IR (как в music/engine/render.py: plate seed 71, hall seed 74)."""
+    """Общие IR: plate 0.9 с (seed 71), шёпот-зал 1.2 с (seed 72, HPF 140), hall 2.2 с (seed 74)."""
     if kind not in _IR:
         if kind == "plate":
             _IR[kind] = C.make_ir(rt60=0.9, pre_delay=0.010, hpf_freq=200.0, lpf_freq=8000.0, seed=71)
         elif kind == "shh":
-            _IR[kind] = C.make_ir(rt60=1.4, pre_delay=0.012, hpf_freq=250.0, lpf_freq=7000.0, seed=72)
+            _IR[kind] = C.make_ir(rt60=1.2, pre_delay=0.012, hpf_freq=140.0, lpf_freq=7000.0, seed=72)
         elif kind == "hall":
             _IR[kind] = C.make_ir(rt60=2.2, pre_delay=0.020, hpf_freq=300.0, lpf_freq=6000.0, seed=74)
     return _IR[kind]
 
 
-def space(x: np.ndarray, kind: str, tail: float) -> np.ndarray:
-    """Реверб + delay 1/4 по роли (03 §2: plate 0.9 wet 12% + delay 9%; 00 §4.3: шёпот 30% + 1/4)."""
+def space(x: np.ndarray, kind: str, tail: float, wet: float | None = None) -> np.ndarray:
+    """Реверб + delay по роли. Шёпот: wet 16–25 % (роль), delay 7 %; Хронист: plate wet 12 % + delay 9 %."""
     if kind == "lead":
         return reverb_tail(x, get_ir("plate"), 0.12, tail, BEAT, 0.09)
     if kind == "hook":
@@ -441,7 +540,7 @@ def space(x: np.ndarray, kind: str, tail: float) -> np.ndarray:
     if kind == "crowd":
         return reverb_tail(x, get_ir("plate"), 0.10, tail, BEAT, 0.07)
     if kind == "whisper":
-        return reverb_tail(x, get_ir("shh"), 0.30, tail, BEAT, 0.12)
+        return reverb_tail(x, get_ir("shh"), 0.22 if wet is None else wet, tail, BEAT, 0.07)
     if kind == "outro":
         return reverb_tail(x, get_ir("plate"), 0.08, tail, BEAT, 0.06)
     if kind == "big":
@@ -489,42 +588,44 @@ def calibrate(x: np.ndarray, target_db: float, speech_sec: float | None = None,
 
 # ----------------------------------------------------------------------------- синтез одного фрагмента
 def espeak_text(t: str) -> str:
-    """Текст для espeak: тире «—» → запятая (короткая пауза); в план-слоте пауза уже учтена окном."""
+    """Чистый текст для шёпот-дубля (без SSML): тире → запятая."""
     s = t.replace("—", ",").replace("–", ",")
     while "  " in s:
         s = s.replace("  ", " ")
-    s = s.replace(" ,", ",").replace(",  ", ", ").strip()
-    # тире в начале/конце фрагмента (не должно быть) — просто убрать
+    s = s.replace(" ,", ",").strip()
     return s.strip(" ,")
 
 
-def synth_fragment(text: str, rp: dict, slot: float, rate_mul: float = 1.0,
-                   pitch_add: int = 0, rng_add: int = 0, rate_fixed: int | None = None):
-    """Вернуть (clean, rate, raw_48k, dur_speech_s, timed_out)."""
-    clean = espeak_text(text)
-    target = max(0.18, min(0.93 * slot, slot - 0.03))
-    if rate_fixed is None:
-        rate, raw, _ = fit_rate(clean, rp["voice"], rp["pitch"] + pitch_add, rp["rng"] + rng_add,
-                                target, cap=rp["cap"], tsar=rp.get("tsar", False))
-    else:
-        rate = int(max(90, min(360, round(rate_fixed * rate_mul))))
-        raw = es_synth(rp["voice"], clean, rate, rp["pitch"] + pitch_add, rp["rng"] + rng_add)
-    raw = trim_speech(raw)
-    if rp.get("tsar", False):
+def synth_line(role: str, rate: int, text: str) -> dict:
+    """Синтез одной строки: SSML-композер → espeak (48 кГц) → для шёпота двухслойка.
+    Возвращает dict(x48 — речь без хвостов, dur — длительность речи в секундах, opts, ssml)."""
+    rp = ROLES[role]
+    ssml = stage_ssml(text, role)
+    raw = trim_speech(es_synth(rp["voice"], ssml, rate, rp["pitch"], rp["rng"]))
+    k = (TSAR_UP / TSAR_DOWN) if rp.get("tsar") else 1.0
+    dur = speech_len(raw) * k
+    if role in WHISPER_ROLES:
+        # двухслойный «сценический» шёпот: whisper + тихий m2 (−9 дБ), тот же SSML и rate
+        raw_m = trim_speech(es_synth("ru+m2", ssml, rate, 12, 26))
+        raw = _layer(raw, raw_m, -9.0)
+        dur = speech_len(raw)
+    opts = dict(rate=rate, plain=espeak_text(text))
+    if rp.get("tsar"):
         x = to_48k_tsar(raw)
     else:
         x = to_48k(raw)
-    dur = speech_len(raw) * ((TSAR_UP / TSAR_DOWN) if rp.get("tsar", False) else 1.0)
-    return clean, rate, x, dur, bool(dur > slot + 0.02)
+    return dict(x48=x, dur=dur, opts=opts, ssml=ssml)
 
 
-def chain_and_space(x: np.ndarray, chain: str, tail: float) -> np.ndarray:
+def chain_and_space(x: np.ndarray, role: str) -> np.ndarray:
+    rp = ROLES[role]
+    chain, tail = rp["chain"], rp["tail"]
     if chain == "lead":
         return space(chain_lead(x, 90.0, -3.0), "lead", tail)
     if chain == "hook":
         return space(chain_lead(x, 140.0, -4.0), "hook", tail)
     if chain == "whisper":
-        return space(chain_whisper(x), "whisper", tail)
+        return space(chain_whisper(x), "whisper", tail, wet=rp.get("wet"))
     if chain == "tsar":
         return chain_tsar(x)
     if chain == "outro":
@@ -536,22 +637,22 @@ def chain_and_space(x: np.ndarray, chain: str, tail: float) -> np.ndarray:
     raise ValueError(chain)
 
 
-def process(bar: int, a: float, b: float, role: str, text: str):
+def process(role: str, rate: int, text: str):
+    """Полный чейн строки: синтез → цепь → пространство → калибровка (+толпа/шёпот-октава)."""
     rp = ROLES[role]
-    slot = (b - a) * SIX
-    lead_clean, rate, raw, dur, over = synth_fragment(text, rp, slot)
-    seg = chain_and_space(raw, rp["chain"], rp["tail"])
-    seg, _ = calibrate(seg, rp["target"], speech_sec=dur)
-    meta = dict(bar=bar, role=role, slot=slot, dur=dur, rate=rate, over=over, text=text, crowd=0, wdub=0)
+    sy = synth_line(role, rate, text)
+    seg = chain_and_space(sy["x48"], role)
+    seg, _ = calibrate(seg, rp["target"], speech_sec=sy["dur"])
+    meta = dict(role=role, rate=rate, dur=sy["dur"], ssml=sy["ssml"], crowd=0, wdub=0)
 
     if rp.get("crowd"):
-        # толпа: 3 дубля, тот же чейн, −6 дБ каждый, панорама/задержки по CROWD
+        # толпа: 3 дубля (Δpitch, ×rate, панорама, задержка, Δуровня), тот же SSML; −6 дБ каждый
         parts = [(seg, 0.0, 0.0)]
         for dpitch, rmul, pan, delay, dgain in CROWD:
-            _, r2, raw2, dur2, _ = synth_fragment(text, rp, slot, rate_mul=rmul, pitch_add=dpitch,
-                                                  rng_add=5, rate_fixed=rate)
-            seg2 = space(chain_lead(raw2, 140.0, -4.0), "crowd", rp["tail"])
-            seg2, _ = calibrate(seg2, rp["target"] + dgain, speech_sec=dur2)
+            r2 = int(round(rate * rmul))
+            raw2 = trim_speech(es_synth(rp["voice"], sy["ssml"], r2, rp["pitch"] + dpitch, rp["rng"] + 5))
+            seg2 = space(chain_lead(to_48k(raw2), 140.0, -4.0), "crowd", rp["tail"])
+            seg2, _ = calibrate(seg2, rp["target"] + dgain, speech_sec=speech_len(raw2))
             parts.append((seg2, pan, delay))
             meta["crowd"] += 1
         n = max(len(p[0]) + int(round(p[2] * SR)) for p in parts)
@@ -563,11 +664,9 @@ def process(bar: int, a: float, b: float, role: str, text: str):
         seg = clamp_peak(mix, -1.5)
 
     if rp.get("octave_whisper"):
-        # шёпот-октава: тот же текст шёпотом, −8 дБ (лист-шит: «110–111 — лид + шёпот-октава»)
-        wvoice = "ru+whisper"
-        wraw = es_synth(wvoice, lead_clean, int(max(90, min(360, round(rate * 0.95)))), 20, 26)
-        wraw = trim_speech(wraw)
-        wseg = space(chain_whisper(to_48k(wraw)), "whisper", min(rp["tail"], 0.8))
+        # шёпот-октава: тот же текст шёпотом на том же rate, −8 дБ (лист-шит: «110–111 — лид + шёпот-октава»)
+        wraw = trim_speech(es_synth("ru+whisper", sy["opts"]["plain"], rate, 20, 26))
+        wseg = space(chain_whisper(to_48k(wraw)), "whisper", min(rp["tail"], 0.8), wet=0.18)
         wseg, _ = calibrate(wseg, rp["target"] - 8.0)
         n = max(len(seg), len(wseg) + int(0.010 * SR))
         mix = np.zeros((n, 2), dtype=np.float32)
@@ -580,39 +679,92 @@ def process(bar: int, a: float, b: float, role: str, text: str):
     return seg, meta
 
 
+# ----------------------------------------------------------------------------- раскладка по сетке
+def layout(entries: list[dict]) -> list[dict]:
+    """«Анкор на такт + мягкий ранний старт»: строка встаёт на якорь (такт−1)·BAR; если она длиннее
+    такта, стартует раньше (≤ early роли, но не раньше начала секции) — следующая подтягивается вперёд."""
+    out = []
+    prev_end = None
+    for e in entries:
+        rp = ROLES[e["role"]]
+        anchor = (e["bar"] - 1) * BAR
+        sec_start = e["sec_start"]
+        early = min(rp["early"], max(0.0, e["dur"] - BAR + 0.03))
+        st = anchor - early
+        if prev_end is not None:
+            st = max(st, prev_end + rp["gap"])
+        if e["bar"] == e["sec_b0"]:
+            st = max(st, sec_start)                     # первая строка секции — ровно в её начале
+        else:
+            st = max(st, sec_start)
+        e2 = dict(e)
+        e2.update(anchor=anchor, start=st, drift=st - anchor, end=st + e["dur"])
+        out.append(e2)
+        prev_end = st + e["dur"]
+    return out
+
+
 # ----------------------------------------------------------------------------- main
 def main() -> int:
     only = os.environ.get("NEKRON_ONLY", "").strip()
     only_bars = {int(x) for x in only.split(",") if x.strip()} if only else None
 
-    rows = sorted(PLAN, key=lambda r: (r[0], r[1]))
-    if only_bars:
-        rows = [r for r in rows if r[0] in only_bars]
+    # 1) синтез всех строк плана (длительности нужны для раскладки)
+    entries = []
+    for bar, role, rate, text in PLAN:
+        sy = synth_line(role, rate, text)
+        entries.append(dict(bar=bar, role=role, rate=rate, text=text, dur=sy["dur"], ssml=sy["ssml"]))
 
+    # 2) раскладка по секциям
+    for name, b0, b1 in SECTIONS:
+        sec_start, sec_end = (b0 - 1) * BAR, (b1 - 1) * BAR
+        rows = [e for e in entries if b0 <= e["bar"] < b1]
+        for e in rows:
+            e.update(sec_name=name, sec_b0=b0, sec_b1=b1, sec_start=sec_start,
+                     sec_end=sec_end, sec_len=sec_end - sec_start)
+    entries = layout(entries)
+    # контроль: (а) не вылезает ли строка за границу секции в следующую (реальное наложение),
+    #          (б) не наезжает ли на следующую строку, (в) не «дрейфует» ли дальше 0.35 с.
+    for i, e in enumerate(entries):
+        e["over"] = bool(e["end"] > e["sec_end"] + 1e-6)
+        nxt = entries[i + 1] if i + 1 < len(entries) else None
+        e["hit_next"] = bool(nxt is not None and e["end"] > nxt["start"] - 0.02)
+        e["late"] = bool(abs(e["drift"]) > 0.35 + 1e-6)
+
+    if only_bars:
+        entries_out = [e for e in entries if e["bar"] in only_bars]
+    else:
+        entries_out = entries
+
+    # 3) голосовые цепи + укладка в стем
     stem = np.zeros((N_OUT, 2), dtype=np.float32)
     report = []
-    report.append("build_nekron_grid: espeak-ng (%s) → %s" % (sys.version.split()[0], OUT_DIR.name))
-    report.append(f"BPM {BPM}, такт {BAR:.4f} с, 16-шаг {SIX:.5f} с; план: {len(rows)} фрагментов; стем {TOTAL_BARS} тактов = {TOTAL_BARS * BAR:.3f} с")
+    report.append("build_nekron_grid v2: espeak-ng (%s) → %s" % (sys.version.split()[0], OUT_DIR.name))
+    report.append(f"BPM {BPM}, такт {BAR:.4f} с, 16-шаг {SIX:.5f} с; строк плана: {len(PLAN)}; стем {TOTAL_BARS} тактов = {TOTAL_BARS * BAR:.3f} с")
+    report.append("v2: целые строки лист-шита · сценический SSML (абс. питч + <break>) · rate 70–240 · шёпот = whisper + m2 −9 дБ")
     report.append("")
-    report.append(f"{'такт':>4} {'роль':16} {'шаг':>11} {'слот':>5} {'речь':>5} {'rate':>4} {'mid_dB':>7}  флаг  текст")
+    report.append(f"{'такт':>4} {'роль':16} {'шаг':>11} {'rate':>4} {'речь':>5} {'сдвиг':>6} {'mid_dB':>7}  флаг  текст")
     counts = {}
     flagged = 0
-    for (bar, a, b, role, text) in rows:
-        seg, meta = process(bar, a, b, role, text)
-        t0 = (bar - 1) * BAR + (a - 1.0) * SIX
-        start = int(round(t0 * SR))
+    for e in entries_out:
+        seg, meta = process(e["role"], e["rate"], e["text"])
+        start = int(round(e["start"] * SR))
         if start >= N_OUT:
             continue
         C.mix_into(stem, seg, start, gain=1.0, pan_=0.0)
         db_now = mid_active_db(seg[: max(64, min(len(seg), int((meta["dur"] + 0.05) * SR)))])
-        flag = "OVER" if meta["over"] else "ok"
-        flagged += int(meta["over"])
-        counts[role] = counts.get(role, 0) + 1
+
+        step0 = 1.0 + (e["start"] - (e["bar"] - 1) * BAR) / SIX
+        step1 = 1.0 + (e["end"] - (e["bar"] - 1) * BAR) / SIX
+        flag = "OVER" if e["over"] else ("HIT" if e["hit_next"] else ("LATE" if e["late"] else "ok"))
+        flagged += int(e["over"] or e["hit_next"] or e["late"])
+        counts[e["role"]] = counts.get(e["role"], 0) + 1
         extra = f" +толпа×{meta['crowd']}" if meta["crowd"] else ""
         extra += " +шёпот-дубль" if meta["wdub"] else ""
-        report.append(f"{bar:4d} {role:16} {a:5.2f}→{b:5.2f} {meta['slot']:5.2f} {meta['dur']:5.2f} {meta['rate']:4d} "
-                      f"{db_now:7.1f}  {flag:4}  «{text}»{extra}")
-        print(f"[{bar:3d}] {role:15} rate {meta['rate']:3d}  речь {meta['dur']:.2f}/{meta['slot']:.2f} с  «{text}»{extra}")
+        report.append(f"{e['bar']:4d} {e['role']:16} {step0:5.2f}→{step1:5.2f} {meta['rate']:4d} {meta['dur']:5.2f} "
+                      f"{e['drift']:+6.2f} {db_now:7.1f}  {flag:4}  «{e['text']}»{extra}")
+        report.append(f"      SSML: {meta['ssml']}")
+        print(f"[{e['bar']:3d}] {e['role']:15} rate {meta['rate']:3d}  речь {meta['dur']:.2f}  сдвиг {e['drift']:+.2f} с  «{e['text']}»{extra}")
 
     pk = float(np.max(np.abs(stem))) + 1e-12
     pk_db = float(C.to_db(pk))
@@ -628,10 +780,15 @@ def main() -> int:
     sf.write(str(OUT_DIR / "nekron_grid_stem.wav"), np.clip(stem, -1.0, 1.0), SR, subtype="PCM_16")
     report.append("")
     report.append("роли: " + ", ".join(f"{k}×{v}" for k, v in sorted(counts.items())))
-    report.append(f"фрагментов: {len(rows)}; не влезает в слот: {flagged}; пик стема: {pk_db:.2f} dBFS")
+    max_drift = max((e["drift"] for e in entries_out), default=0.0)
+    min_drift = min((e["drift"] for e in entries_out), default=0.0)
+    report.append(f"строк: {len(entries_out)} из {len(PLAN)}; замечаний (OVER/HIT/LATE): {flagged}; "
+                  f"сдвиг от якоря {min_drift:+.2f}…{max_drift:+.2f} с; пик стема: {pk_db:.2f} dBFS")
+    if only_bars:
+        report.append(f"NEKRON_ONLY={only} — записаны только эти такты")
     report.append("файл: nekron_grid_stem.wav (48 кГц, стерео, PCM16, 200.000 с)")
     (OUT_DIR / "report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
-    print("\n".join(report[-3:]))
+    print("\n".join(report[-4:]))
     print("→", OUT_DIR / "nekron_grid_stem.wav")
     return 0
 

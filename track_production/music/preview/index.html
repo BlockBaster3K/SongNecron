@@ -3,45 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тишина Царя — микс v1</title>
+<title>Тишина Царя — микс v2</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; padding: 28px 18px 48px; background: #0b0c10; color: #e8e6df;
          font-family: Georgia, "Times New Roman", serif; }
-  .wrap { max-width: 760px; margin: 0 auto; }
+  .wrap { max-width: 780px; margin: 0 auto; }
   h1 { font-size: 30px; letter-spacing: 0.04em; margin: 0 0 4px; font-weight: 600; }
   .sub { color: #8f8a7d; font-size: 14px; margin-bottom: 26px; letter-spacing: 0.08em; text-transform: uppercase; }
   .card { border: 1px solid #26282f; border-radius: 14px; padding: 18px 18px 14px; margin-bottom: 18px; background: #11131a; }
   .card h2 { font-size: 19px; margin: 0 0 2px; font-weight: 600; }
-  .card p { margin: 0 0 12px; color: #9a968a; font-size: 13.5px; line-height: 1.45; }
+  .card p { margin: 0 0 12px; color: #9a968a; font-size: 13.5px; line-height: 1.5; }
+  .card p b { color: #d9d4c6; font-weight: 600; }
   audio { width: 100%; outline: none; }
   .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 12.5px; }
   .pill { background: #1a1d26; border: 1px solid #2b2f3a; padding: 4px 10px; border-radius: 999px; color: #b9b4a6; }
+  .new { background: #1c2a1e; border: 1px solid #2f4a33; color: #b7d5b9; }
   .map { margin-top: 22px; border-top: 1px solid #22242c; padding-top: 16px; font-size: 13px; color: #9a968a; line-height: 1.6; }
   .map b { color: #d9d4c6; font-weight: 600; }
   .sec { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin-top: 8px; }
   .sec span:nth-child(odd) { color: #c9c3b3; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; color: #b9b4a6; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #22242c; }
+  th { color: #8f8a7d; font-weight: 500; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v1: минусовка + Некроны + Отголосок · 138 BPM · 3:20 · Necron rap / grimdark industrial trap</div>
+  <div class="sub">микс v2 · разборчивые Некроны · 138 BPM · 3:20 · Necron rap / grimdark industrial trap</div>
 
   <div class="card">
-    <h2>1 · Финальный микс v1 — все голоса</h2>
-    <p>Минусовка + <b>Некроны</b> (Хронист, Царь, толпа-хук, шёпот — espeak-ng, 113 фрагментов по сетке) +
-       <b>Отголосок</b> (гость, Verse 2 43–74, эхо 99–103, ad-lib 79/81/82) + «Разбуди…» шёпотом гостя в 115.
-       Вокальные цепи по гайду §2–§3, мастер §5.</p>
-    <audio controls preload="none" src="mix_v1.mp3"></audio>
+    <h2>1 · Финальный микс v2 — все голоса <span class="pill new">новое</span></h2>
+    <p>Что изменилось после прослушивания v1 («Некроны слишком быстрые и неразборчивые, шёпота не понять»):
+       <b>целые строки вместо 113 обрывков</b> (69 строк), <b>умеренный темп</b> (rate 70–240 вместо 300–450),
+       <b>интонация</b> через SSML (заход высоко → финал ниже и медленнее, паузы <code>&lt;break&gt;</code>, вопрос вверх,
+       ядро хука «Тишина — … царя» с паузой 300 мс), <b>шёпот двухслойный</b> (чистый шёпот + тихий звонкий слой −9 дБ)
+       и намного меньше реверба (зал 1.2 с, wet 16–25 %). Царь медленнее (rate 220). Гость, минусовка, мастер — без изменений.</p>
+    <audio controls preload="none" src="mix_v2.mp3"></audio>
     <div class="meta">
-      <span class="pill">200.000 с</span><span class="pill">−14.0 LUFS</span><span class="pill">TP −1.0 dBTP</span>
-      <span class="pill">LRA 7.1 LU</span><span class="pill">MP3 192k (превью)</span>
+      <span class="pill">200.000 с</span><span class="pill">−14.0 LUFS</span><span class="pill">TP −1.05 dBTP</span>
+      <span class="pill">LRA 6.8 LU</span><span class="pill">MP3 192k (превью)</span>
     </div>
   </div>
 
   <div class="card">
-    <h2>2 · Инструментал v1</h2>
+    <h2>2 · Некроны v2 — только голоса (стем)</h2>
+    <p>Хронист, Царь, толпа-хук, шёпот — без минусовки, чтобы слышно было каждое слово и интонацию.
+       69 строк, 200.000 с (там, где по плану гостевой куплет — тишина).</p>
+    <audio controls preload="none" src="nekron_grid_stem_v2.mp3"></audio>
+    <div class="meta">
+      <span class="pill">200.000 с</span><span class="pill">48 кГц · стерео</span>
+      <span class="pill">69 строк</span><span class="pill">пик −1.5 dBFS</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Инструментал v1</h2>
     <p>Минусовка целиком: 115 тактов, структура 2.0 (гостевой куплет — 43–74). Синтез с нуля, без сэмплов.
        Мастеринг: −13.5 LUFS, True Peak −1.0 dBFS.</p>
     <audio controls preload="none" src="instrumental_v1.mp3"></audio>
@@ -52,18 +71,35 @@
   </div>
 
   <div class="card">
-    <h2>3 · Контрольная стыковка с голосом «Отголосок»</h2>
-    <p>Инструментал + голос друга (Verse 2, 43–74; эхо 99–103; ad-lib 79/81/82) с укороченным вокальным чейном
-       — тест «ложится ли по сетке и по уровню». Итог: −14.00 LUFS.</p>
-    <audio controls preload="none" src="mix_test_v1.mp3"></audio>
+    <h2>4 · Микс v1 — для сравнения</h2>
+    <p>Предыдущая версия (Некроны v1: 113 обрывков, rate 300–450, шёпот с залом 30 %). Оставлена, чтобы услышать разницу.</p>
+    <audio controls preload="none" src="mix_v1.mp3"></audio>
     <div class="meta">
-      <span class="pill">200.000 с</span><span class="pill">−14.0 LUFS</span>
-      <span class="pill">голос на 43–74</span>
+      <span class="pill">200.000 с</span><span class="pill">−14.01 LUFS</span><span class="pill">TP −1.03 dBTP</span>
     </div>
   </div>
 
   <div class="card">
-    <h2>4 · Спектрограмма</h2>
+    <h2>5 · Голос − минус (контроль разборчивости, active mid 300–4000 Гц)</h2>
+    <p>Насколько голос Некронов громче минусовки в своей полосе по секциям. Положительное — голос впереди.</p>
+    <table>
+      <tr><th>Секция</th><th class="num">голос, дБ</th><th class="num">минус, дБ</th><th class="num">Δ</th></tr>
+      <tr><td>Intro (шёпот)</td><td class="num">−24.6</td><td class="num">−22.8</td><td class="num">−1.8</td></tr>
+      <tr><td>Verse 1</td><td class="num">−22.4</td><td class="num">−25.0</td><td class="num">+2.6</td></tr>
+      <tr><td>Pre-Hook</td><td class="num">−23.3</td><td class="num">−25.5</td><td class="num">+2.2</td></tr>
+      <tr><td>Hook 1</td><td class="num">−18.7</td><td class="num">−19.4</td><td class="num">+0.7</td></tr>
+      <tr><td>Bridge</td><td class="num">−23.1</td><td class="num">−27.2</td><td class="num">+4.2</td></tr>
+      <tr><td>Hook 2</td><td class="num">−18.6</td><td class="num">−18.2</td><td class="num">−0.5</td></tr>
+      <tr><td>Hook 3</td><td class="num">−18.6</td><td class="num">−18.8</td><td class="num">+0.2</td></tr>
+      <tr><td>Outro</td><td class="num">−20.6</td><td class="num">−22.1</td><td class="num">+1.5</td></tr>
+    </table>
+    <div class="meta">
+      <span class="pill">из out/mix_v2_report.json</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>6 · Спектрограмма</h2>
     <p>Карта частот по всей длине — видно структуру и «дырку» стоп-тайма на 70–73 с.</p>
     <img src="spectrogram_v1.png" alt="спектрограмма" style="width:100%; border-radius: 8px; border: 1px solid #22242c;">
   </div>
@@ -71,17 +107,17 @@
   <div class="map">
     <b>Карта трека:</b>
     <div class="sec">
-      <span>0:00 – 0:14</span><span>Intro · шёпот, дрон, далёкий колокол</span>
-      <span>0:14 – 0:42</span><span>Verse 1 · Хронист · F1 → F2 → дабл-тайм → обрыв</span>
-      <span>0:42 – 0:49</span><span>Pre-Hook · срез НЧ, рисерзер, стоп</span>
-      <span>0:49 – 1:03</span><span><b>Hook 1</b> · «Тишина царя — это не милость…»</span>
+      <span>0:00 – 0:14</span><span>Intro · шёпот Хрониста (7 строк, очень медленно), дрон, далёкий колокол</span>
+      <span>0:14 – 0:42</span><span>Verse 1 · Хронист · F1 → F2 → панч-блок 17–20 (240) → обрыв</span>
+      <span>0:42 – 0:49</span><span>Pre-Hook · «Ты ещё дышишь?» ×2 (вопрос вверх), «Тише.» шёпотом</span>
+      <span>0:49 – 1:03</span><span><b>Hook 1</b> · «Тишина — царя.» / «Живой — металл.» + толпа</span>
       <span>1:03 – 1:10</span><span>Break · серво, шёпот, «вздох металла»</span>
       <span>1:10 – 1:13</span><span>Stop-Time · тишина 1.52 с → саб-дроп</span>
       <span>1:13 – 2:09</span><span><b>Verse 2 · Отголосок</b> (голос друга) · 32 такта</span>
       <span>2:09 – 2:23</span><span><b>Hook 2</b> · + шёпот гостя</span>
-      <span>2:23 – 2:37</span><span>Bridge · «Шестьдесят миллионов…», Царь — слушает</span>
+      <span>2:23 – 2:37</span><span>Bridge · шёпот «Шестьдесят миллионов…» → «Царь — слушает.» (сухо)</span>
       <span>2:37 – 2:59</span><span><b>Hook 3</b> · максимум + эхо гостя 99–103</span>
-      <span>2:59 – 3:20</span><span>Outro · «Разбуди…» → cut</span>
+      <span>2:59 – 3:20</span><span>Outro · «Мы не умерли…» → «Разбуди…» → cut</span>
     </div>
   </div>
 </div>
