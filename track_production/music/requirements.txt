@@ -3,6 +3,7 @@ numpy>=2.0
 scipy>=1.11
 soundfile>=0.12
 pyloudnorm>=0.1.1
+espeakng-loader>=0.2.4   # голоса Некронов (build_nekron_grid.py) — espeak-ng через ctypes
 # опционально (не обязательны для рендера):
 #   matplotlib  — спектрограмма-проверка
 #   pedalboard  — альтернативные VST-подобные эффекты для экспериментов

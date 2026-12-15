@@ -2,9 +2,10 @@
 
 > **Что это:** инструментал трека, синтезированный с нуля кодом (Python + numpy/scipy, без VST и сэмплов).
 > 115 тактов @ 138 BPM = **ровно 3:20.000**, стерео 48 кГц, структура 2.0 (Verse 2 = 43–74).
-> **Статус:** 🟢 **v1 готова** (14.12.2026) — −13.5 LUFS, True Peak −1.0 dBFS, без клиппинга; контрольная стыковка с голосом Отголоска сделана.
-> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — обе версии + спектрограмма) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/mix_test_v1.mp3`](preview/mix_test_v1.mp3) (с голосом, без полного чейна) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
+> **Статус:** 🟢 **v1 + финальный микс v1** (14.12.2026) — инструментал −13.5 LUFS, True Peak −1.0 dBFS; микс с голосами (Некроны espeak-ng + Отголосок) **−14.01 LUFS, TP −1.03 dBTP, LRA 7.1 LU**.
+> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — микс, инструментал, тест, спектрограмма) · [`preview/mix_v1.mp3`](preview/mix_v1.mp3) (полный микс) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/mix_test_v1.mp3`](preview/mix_test_v1.mp3) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
 > Локально плеер: `cd track_production/music/preview && python -m http.server 8080` → http://localhost:8080 — в чате Arena это live preview.
+> Голоса Некронов: [`../voice/06_nekron_voices.md`](../voice/06_nekron_voices.md) (espeak-ng, 113 фрагментов, план и цепи обработки).
 
 ---
 
@@ -30,6 +31,13 @@ cd track_production\music
 python -m engine.render      # ~75 с → out/instrumental_v1.wav + preview/instrumental_v1.mp3 + out/instrumental_v1_report.json
 python -m engine.analyze     # отчёт по секциям + preview/spectrogram_v1.png
 python -m engine.mix_test    # контрольная стыковка с голосом (читает ../voice/assembled/vocal_grid_stem.wav)
+python -m engine.mix_v1      # ФИНАЛЬНЫЙ МИКС v1: инструментал + Некроны + Отголосок + «Разбуди…» → out/mix_v1.wav + preview/mix_v1.mp3
+```
+
+Перед `mix_v1` нужны голосовые стемы (пересобираются скриптами в `../voice/`):
+```powershell
+python ..\voice\build_vocal_grid.py     # гость «Отголосок» (31 wav из gen_otgolosok/) → ../voice/assembled/vocal_grid_stem.wav
+python ..\voice\build_nekron_grid.py    # Некроны (espeak-ng, 113 фрагментов) → ../voice/assembled_nekron/nekron_grid_stem.wav
 ```
 
 ---
@@ -47,7 +55,8 @@ track_production/music/
 │  ├─ render.py        — сведение/мастеринг/экспорт (стадии с освобождением памяти)
 │  ├─ analyze.py       — диагностика (секции, полосы, корреляция, спектрограмма)
 │  ├─ debug_buses.py   — RMS каждой шины по секциям (отладка баланса)
-│  └─ mix_test.py      — контрольная стыковка с голосом
+│  ├─ mix_test.py      — контрольная стыковка с голосом
+│  └─ mix_v1.py        — финальный микс v1 (инструментал + Некроны + Отголосок + мастер §5 с True Peak)
 ├─ out/                — мастер-WAV (в git не коммитится: 38 МБ, пересобирается) + JSON-отчёт
 ├─ preview/            — MP3-превью, спектрограмма (в git — да, для прослушивания в чате)
 ├─ requirements.txt
@@ -101,6 +110,7 @@ track_production/music/
 
 ## 5. Что улучшать дальше (v2)
 
-1. **Вокальный чейн Отголоска** (HPF 100 Гц → тёплый полк → компрессор → Tube → Plate 1.6 с → дилей 1/4 → авто по 66–74, ad-lib 79/81/82 −12 дБ) — и финальный микс с вокалом по `03_mix_and_master_guide.md`.
-2. Тонкая правка саунд-дизайна по слуху Продюсера: яркость тиков/хэтов, «злость» saw-баса, ширина хора.
+1. ~~Вокальный чейн Отголоска и финальный микс~~ — ✅ сделано: `engine/mix_v1.py` (см. `../voice/06_nekron_voices.md` §5): −14.01 LUFS, TP −1.03 dBTP, LRA 7.1 LU.
+2. Слуховая правка баланса вокала: хук (сейчас голос +1.1 дБ над битом по mid 300–4k), шёпот Intro, Царь в 90-м.
+3. Тонкая правка саунд-дизайна по слуху Продюсера: яркость тиков/хэтов, «злость» saw-баса, ширина хора.
 3. Экспорт стемов (kick/snare/808/synth/vox) для гибкой пересводки.

@@ -1,0 +1,85 @@
+{
+  "lufs": -14.01,
+  "peak_db": -2.92,
+  "true_peak_dbtp": -1.03,
+  "lra_lu": 7.08,
+  "corr_lr": 0.84,
+  "length_sec": 200.0,
+  "bpm": 138.0,
+  "bars": 115,
+  "sections": {
+    "Intro": {
+      "rms": -18.6,
+      "lufs": -15.7,
+      "mid": -22.4,
+      "mid_delta": 0.4
+    },
+    "V1": {
+      "rms": -16.3,
+      "lufs": -14.5,
+      "mid": -23.0,
+      "mid_delta": 2.0
+    },
+    "PreHook": {
+      "rms": -18.0,
+      "lufs": -14.4,
+      "mid": -24.2,
+      "mid_delta": 1.3
+    },
+    "Hook1": {
+      "rms": -14.2,
+      "lufs": -11.9,
+      "mid": -19.4,
+      "mid_delta": 0.1
+    },
+    "Break": {
+      "rms": -20.5,
+      "lufs": -18.0,
+      "mid": -28.3,
+      "mid_delta": -0.8
+    },
+    "Stop": {
+      "rms": -17.2,
+      "lufs": -14.7,
+      "mid": -28.5,
+      "mid_delta": -0.7
+    },
+    "V2": {
+      "rms": -16.4,
+      "lufs": -14.7,
+      "mid": -22.5,
+      "mid_delta": 0.6
+    },
+    "Hook2": {
+      "rms": -14.1,
+      "lufs": -11.6,
+      "mid": -18.6,
+      "mid_delta": -0.3
+    },
+    "Bridge": {
+      "rms": -20.0,
+      "lufs": -17.0,
+      "mid": -24.5,
+      "mid_delta": 2.7
+    },
+    "Hook3": {
+      "rms": -14.5,
+      "lufs": -12.4,
+      "mid": -19.7,
+      "mid_delta": -0.8
+    },
+    "Outro": {
+      "rms": -16.5,
+      "lufs": -14.5,
+      "mid": -22.2,
+      "mid_delta": -0.1
+    }
+  },
+  "levels": {
+    "guest_mid_V2": -22.19,
+    "razbudi_mid": -27.0,
+    "razbudi_t": 198.348,
+    "mix_mid_hook2_before_master": -16.1
+  },
+  "elapsed_sec": 45.0
+}

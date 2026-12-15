@@ -111,6 +111,7 @@ def check_sr_warn(path: Path) -> None:
 
 
 def trim(x: array, thresh_db: float = -40.0, pad: float = 0.02) -> array:
+    """Старая обрезка по порогу: оставлена для совместимости (FIT=1-черновик)."""
     if not len(x):
         return x
     pk = max(abs(v) for v in x) or 1
@@ -143,6 +144,110 @@ def peak_norm(x: array, target_db: float = -3.0) -> array:
     pk = max((abs(v) for v in x), default=0) or 1
     k = (10 ** (target_db / 20.0)) * 32767.0 / pk
     return array("h", [max(-32767, min(32767, int(v * k))) for v in x])
+
+
+# --- v2.1 (14.12.2026): естественные хвосты + выравнивание громкости по активному RMS ---
+# Раньше фраза обрезалась по порогу -40 дБ от пика (т.е. посреди ещё слышимого хвоста/дыхания)
+# и получала 8-мс фейд — на стыках это слышалось как «обрыв». Теперь:
+#   * начало — по порогу -45 дБ от пика, с пре-роллом 12 мс и мягким входом 3 мс;
+#   * конец — ЕСТЕСТВЕННЫЙ хвост (до -75 дБ от пика),
+#     а если хвост не влезает в слот — плавный косинус-спад 25–150 мс, заканчивающийся на границе слота;
+#   * громкость — по активному RMS (а не по пику), с целью по роли фразы.
+SPEECH_START_DB = -45.0     # порог «началась речь» (относительно пика файла)
+TAIL_END_DB = -75.0         # порог «хвост закончился»
+PRE_ROLL = 0.012            # с, пре-ролл до начала речи
+FADE_IN_MS = 3.0
+FADE_OUT_TAIL_MS = 60.0     # фейд в конце естественного хвоста (он и так на -75 дБ)
+FADE_OUT_CUT_MIN_MS = 25.0  # мин. фейд, если хвост обрезан границей слота
+FADE_OUT_CUT_MAX_MS = 60.0  # макс. фейд при обрезке (не съедать концовку слова)
+RMS_ACTIVE_WIN_DB = -30.0   # активная часть фразы: выше -30 дБ от пика
+
+# Целевой активный RMS по ролям (дБFS): строки Verse 2 — ровно, эхо Hook 3 — тише, ad-lib — ещё тише
+def target_rms_db(name: str) -> float:
+    if name.startswith("adlib"):
+        return -25.5
+    if name.startswith("hook3"):
+        return -24.0
+    return -19.0
+
+
+def speech_bounds(x: array) -> tuple[int, int]:
+    """(начало речи, естественный конец хвоста) в сэмплах. Начало — по -45 дБ от пика (с пре-роллом),
+    конец — последний сэмпл выше -75 дБ от пика + 10 мс."""
+    if not len(x):
+        return 0, 0
+    pk = max(abs(v) for v in x) or 1
+    thr_start = pk * (10 ** (SPEECH_START_DB / 20.0))
+    thr_end = pk * (10 ** (TAIL_END_DB / 20.0))
+    n = len(x)
+    a = 0
+    while a < n and abs(x[a]) < thr_start:
+        a += 1
+    b = n - 1
+    while b > a and abs(x[b]) < thr_end:
+        b -= 1
+    a = max(0, a - int(PRE_ROLL * OUT_SR))
+    b = min(n, b + int(0.010 * OUT_SR))
+    # конец речи (для расчёта длины фейда, если хвост режется слотом)
+    se = b
+    while se > a and abs(x[se - 1]) < thr_start:
+        se -= 1
+    return a, b
+
+
+def speech_end(x: array, a: int, b: int) -> int:
+    """Конец собственно речи (последний сэмпл выше -45 дБ от пика) в пределах [a, b]."""
+    pk = max((abs(v) for v in x[a:b]), default=0) or 1
+    thr = pk * (10 ** (SPEECH_START_DB / 20.0))
+    e = b
+    while e > a and abs(x[e - 1]) < thr:
+        e -= 1
+    return e
+
+
+def fade_in_out(seg: array, ms_in: float, ms_out: float) -> None:
+    """Косинусные вход/выход (in-place)."""
+    n_in = int(OUT_SR * ms_in / 1000.0)
+    n_out = int(OUT_SR * ms_out / 1000.0)
+    L = len(seg)
+    n_in = max(0, min(n_in, L // 2))
+    n_out = max(0, min(n_out, L // 2))
+    import math as _m
+    for i in range(n_in):
+        g = 0.5 - 0.5 * _m.cos(_m.pi * i / n_in)
+        seg[i] = int(seg[i] * g)
+    for i in range(n_out):
+        g = 0.5 + 0.5 * _m.cos(_m.pi * (i + 1) / n_out)
+        seg[L - 1 - i] = int(seg[L - 1 - i] * g)
+
+
+def active_rms(seg: array) -> float:
+    """RMS активной части (выше RMS_ACTIVE_WIN_DB от пика), в единицах int16."""
+    pk = max((abs(v) for v in seg), default=0) or 1
+    thr = pk * (10 ** (RMS_ACTIVE_WIN_DB / 20.0))
+    s = 0.0
+    c = 0
+    for v in seg[::3]:
+        if abs(v) >= thr:
+            s += float(v) * v
+            c += 1
+    if c == 0:
+        return float(pk) / 3.0
+    return (s / c) ** 0.5
+
+
+def rms_norm(seg: array, target_db: float, peak_ceiling_db: float = -1.5) -> tuple[array, float]:
+    """Нормирует фразу по активному RMS к target_db; если пик вылезает за peak_ceiling_db —
+    урезает усиление по пику. Возвращает (новый массив, применённое усиление в дБ)."""
+    r = active_rms(seg) or 1.0
+    k = (10 ** (target_db / 20.0)) * 32768.0 / r
+    # потолок по пику
+    pk = max((abs(v) for v in seg), default=0) or 1
+    k_max = (10 ** (peak_ceiling_db / 20.0)) * 32767.0 / pk
+    if k > k_max:
+        k = k_max
+    out = array("h", [max(-32767, min(32767, int(v * k))) for v in seg])
+    return out, 20.0 * (k and __import__("math").log10(k))
 
 
 def resample(x: array, factor: float) -> array:
@@ -187,7 +292,8 @@ def main() -> int:
 
     report = [f"build_vocal_grid: {src} -> {out}",
               f"BPM {BPM}, такт {BAR:.4f} с, всего {TOTAL_BARS} тактов = {TOTAL_BARS * BAR:.2f} с",
-              f"режим: {'FIT=1 (черновик, сжатие в слот)' if fit_mode else 'FIT=0 (без сжатия)'}", ""]
+              f"режим: {'FIT=1 (черновик, сжатие в слот)' if fit_mode else 'FIT=0 (без сжатия)'}",
+              "v2.1: естественные хвосты фраз, косинусные входы/выходы, выравнивание по активному RMS", ""]
 
     # все старты фраз (для расчёта «слот = до следующей фразы»)
     all_rows = []
@@ -217,12 +323,45 @@ def main() -> int:
                     report.append(f"!! {name}: не читается ({e})")
                     continue
                 dur0 = len(x) / OUT_SR
-                x = trim(x)
-                x = fade(x)
-                x = peak_norm(x, -3.0)
                 # в v2.0 фразы идут «натуральной» длиной: слот = до начала следующей фразы
                 t0 = bar_t0 + frac * BAR
                 slot = next_start.get(name, (TOTAL_BARS + 1) * BAR) - t0
+                # --- v2.1: естественный хвост + плавные вход/выход + выравнивание по активному RMS
+                a, b = speech_bounds(x)
+                slot_sm = int(round(slot * OUT_SR))
+                nat_len = b - a
+                natural_tail = nat_len <= slot_sm
+                if natural_tail:
+                    seg = x[a:b]
+                    fade_in_out(seg, FADE_IN_MS, FADE_OUT_TAIL_MS)
+                    tail_ms = FADE_OUT_TAIL_MS
+                else:
+                    end = a + slot_sm
+                    seg = x[a:end]
+                    se = speech_end(x, a, end)   # где кончилась речь (относительно всего файла)
+                    room_ms = (end - se) / OUT_SR * 1000.0   # сколько «хвоста» осталось до границы слота
+                    fo = min(FADE_OUT_CUT_MAX_MS, max(FADE_OUT_CUT_MIN_MS, room_ms))
+                    fo = min(fo, (len(seg) / OUT_SR) * 1000.0 * 0.5)
+                    # фейд начинается ПОСЛЕ конца речи: слово не задеваем (если хвоста меньше 12 мс — фейдим как есть)
+                    body_ms = (se - a) / OUT_SR * 1000.0
+                    fade_in_out(seg, FADE_IN_MS, 0.0)
+                    if fo > 0.5:
+                        n_fo = int(OUT_SR * fo / 1000.0)
+                        n_fo = min(n_fo, len(seg))
+                        if n_fo > 1:
+                            import math as _m
+                            # усечённый косинус: от 1 до 0, начинается после конца речи (body_ms)
+                            start = max(0, int(OUT_SR * body_ms / 1000.0))
+                            n_fo = min(n_fo, len(seg) - start)
+                            for i in range(n_fo):
+                                g = 0.5 + 0.5 * _m.cos(_m.pi * (i + 1) / n_fo)
+                                seg[start + i] = int(seg[start + i] * g)
+                            # всё, что после фейда (не должно быть), обнуляем
+                            for i in range(start + n_fo, len(seg)):
+                                seg[i] = 0
+                    tail_ms = fo
+                seg, gain_db = rms_norm(seg, target_rms_db(name))
+                x = seg
                 factor = 1.0
                 if fit_mode and len(x) / OUT_SR > slot:
                     factor = max(0.35, (slot - 0.04) / (len(x) / OUT_SR))
@@ -242,9 +381,9 @@ def main() -> int:
                 flag = "OK" if over <= 0.02 else f"НЕ ВЛЕЗАЕТ +{over:.2f} с (нужно ×{slot / dur:.2f} быстрее)"
                 if fit_mode and factor < 0.999:
                     flag += f" | сжат ×{factor:.2f}"
-                rms = (sum(float(v) * v for v in x[::7]) / max(1, len(x[::7]))) ** 0.5 / 32768.0
-                rms_db = 20 * (rms and __import__('math').log10(rms)) if rms > 0 else -99
-                report.append(f"{name:14s} такт {bar:2d}  старт {t0:7.3f} с  длит {dur:5.2f} с  слот {slot:4.2f} с  RMS {rms_db:6.1f} дБ  {flag}")
+                tail_kind = f"хвост {tail_ms:.0f} мс" if natural_tail else f"хвост срезан слотом, спад {tail_ms:.0f} мс"
+                rms_db = 20 * (active_rms(x) / 32768.0 and __import__('math').log10(active_rms(x) / 32768.0)) if active_rms(x) > 0 else -99
+                report.append(f"{name:14s} такт {bar:2d}  старт {t0:7.3f} с  длит {dur:5.2f} с  слот {slot:4.2f} с  RMS(акт) {rms_db:6.1f} дБ  {tail_kind}  {flag}")
                 placed.append((name, bar, dur, slot))
 
     # клик
