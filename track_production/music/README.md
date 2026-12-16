@@ -3,7 +3,7 @@
 > **Что это:** инструментал трека, синтезированный с нуля кодом (Python + numpy/scipy, без VST и сэмплов).
 > 115 тактов @ 138 BPM = **ровно 3:20.000**, стерео 48 кГц, структура 2.0 (Verse 2 = 43–74).
 > **Статус:** 🟢 **v1 + финальный микс v2** (15.12.2026) — инструментал −13.5 LUFS, True Peak −1.0 dBFS; микс с голосами (Некроны espeak-ng **v2: разборчивые, 69 целых строк** + Отголосок) **−14.02 LUFS, TP −1.05 dBTP, LRA 6.8 LU**.
-> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — демо голосов v3 на Piper, микс v2, стем Некронов, инструментал, микс v1 для сравнения, спектрограмма) · [`voice/07_voice_research_v3.md`](../voice/07_voice_research_v3.md) (исследование голоса: Piper-голоса, ударения, некро-цепь, демо) · [`preview/mix_v2.mp3`](preview/mix_v2.mp3) (полный микс v2) · [`preview/nekron_grid_stem_v2.mp3`](preview/nekron_grid_stem_v2.mp3) (только голоса Некронов) · [`preview/mix_v1.mp3`](preview/mix_v1.mp3) (прошлая версия) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
+> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — **голос Некронов v5 + микс v3 с синхронным текстом**, демо v5 solo/heavy/mix, архив v4/v3, микс v2/v1, инструментал, спектрограмма) · [`voice/07_voice_research_v3.md`](../voice/07_voice_research_v3.md) (исследование голоса: Piper-голоса, ударения, некро-цепь, демо) · [`preview/mix_v2.mp3`](preview/mix_v2.mp3) (полный микс v2) · [`preview/nekron_grid_stem_v2.mp3`](preview/nekron_grid_stem_v2.mp3) (только голоса Некронов) · [`preview/mix_v1.mp3`](preview/mix_v1.mp3) (прошлая версия) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
 > Локально плеер: `cd track_production/music/preview && python -m http.server 8080` → http://localhost:8080 — в чате Arena это live preview.
 > Голоса Некронов: [`../voice/06_nekron_voices.md`](../voice/06_nekron_voices.md) (espeak-ng v2: 69 строк, сценический SSML, двухслойный шёпот, план и цепи обработки).
 
@@ -117,3 +117,23 @@ track_production/music/
 3. Слуховая правка по v2: жирность голоса в хуке, шёпот Intro, «железность» Царя.
 3. Тонкая правка саунд-дизайна по слуху Продюсера: яркость тиков/хэтов, «злость» saw-баса, ширина хора.
 3. Экспорт стемов (kick/snare/808/synth/vox) для гибкой пересводки.
+
+---
+
+## 6. Голос Некронов v5 и микс v3 (16.12.2026)
+
+После фидбэка на слоговый v4 («неразборчиво, ни одного слова; сделай голос человечнее и ниже»):
+
+* **Причина найдена ASR-проверкой** (`voice/asr_check.py`, vosk-small-ru): v4 давал CER ≈0.97 — слова не распознавались
+  (VITS-слог без контекста + баг с BOS/EOS на каждой фонеме).
+* **Движок v5** (`voice/nekron_sing.py`, клаузальный): строка поётся **клаузами-фразами Piper**, Praat растягивает
+  **гласные** (DurationTier по фонемам), ведёт **мелодию по слогам** (PitchTier, портаменто + вибрато), тембр ниже и
+  человечнее (форманты 0.98, F0 90 Гц, transpose −2; медиана голоса ~103 Гц solo / ~88 Гц heavy). Мелодии Eb natural minor,
+  баритон B♭2–E♭2. **ASR: CER 0.16–0.22, слов 0.61–0.67** (v4: 0.97 / 0.05).
+* **Стем:** `voice/build_nekron_grid_v5.py` → `voice/assembled_nekron/nekron_grid_stem_v5.wav` (69 строк по сетке, отчёт
+  `report_v5.txt/.json`). **Микс:** `music/engine/mix_v3.py` → `music/out/mix_v3.wav`, `music/preview/mix_v3.mp3`,
+  **−14.01 LUFS / TP −1.04 dBTP / LRA 6.5 LU** (`out/mix_v3_report.json`).
+* **Плеер:** карточка «−2 · Голос Некрона v5» (демо solo/heavy/mix + текст с подсветкой строки, `voice_v5_lines.json`,
+  `voice_v5_mix_lines.json`) и «1 · Финальный микс v3» (69 строк текста синхронно с `mix_v3.mp3`, `mix_v3_lines.json`,
+  клик по строке — перемотка).
+* Подробности и таблицы — `voice/09_singing_baritone_v5.md`.

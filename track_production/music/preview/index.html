@@ -23,6 +23,10 @@
   .map b { color: #d9d4c6; font-weight: 600; }
   .sec { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin-top: 8px; }
   .sec span:nth-child(odd) { color: #c9c3b3; font-variant-numeric: tabular-nums; }
+  ol.lyr { margin: 10px 0 12px; padding-left: 26px; font-size: 14px; line-height: 1.75; color: #8f8a7d; max-height: 260px; overflow-y: auto; }
+  ol.lyr li { cursor: pointer; transition: color .15s, background .15s; padding: 1px 4px; border-radius: 4px; }
+  ol.lyr li.done { color: #6f6b60; }
+  ol.lyr li.on { color: #fff6d8; background: #1d2433; font-weight: 600; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; color: #b9b4a6; }
   th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #22242c; }
   th { color: #8f8a7d; font-weight: 500; }
@@ -35,36 +39,58 @@
   <div class="sub">микс v2 · разборчивые Некроны · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v4: поющий баритон · 15.12</div>
 
   <div class="card">
-    <h2>−1 · Голос Некрона v4 — ПОЮЩИЙ баритон (Piper + Praat) <span class="pill new">новое · 15.12</span></h2>
-    <p>После фидбэка «опять как TTS, эмоций нет»: голос больше не читает строку, а <b>поёт её по 16-шаговой сетке
-       лист-шита</b>. Каждый слог синтезируется отдельно (Piper ruslan), затем Praat задаёт ему <b>тембр</b> (Change gender ×0.92),
-       <b>длительность по сетке</b> и <b>мелодию</b> в Eb natural minor на баритоновой тесситуре (B♭2–E♭3, 116–156 Гц):
-       куплеты — речитатив-пение, хук — хорал-чант «Ти-ши-НА — ца-РЯ» (E♭3 E♭3 F3 D♭3 B♭2). Плюс вибрато ~5.5 Гц (~0.35 ст.)
-       с разгоном, «грудной» дубль −5 ст., «толпа» из 3 голосов в хуке, мягкая сатурация и plate. Шёпот — тот же поющий движок → STFT-шёпот
-       (+ тихий тональный призрак −11 дБ). Не «железо» и не робот: живой поющий баритон. Код — <code>voice/nekron_sing.py</code>,
-       анализ эталонов — <code>voice/08_refs_and_singing_v4.md</code>.</p>
-    <audio controls preload="none" src="voice_v4_solo.mp3"></audio>
-    <div class="meta"><span class="pill">solo · только лид (как поёт)</span><span class="pill">32 с · 12 строк</span></div>
-    <audio controls preload="none" src="voice_v4_heavy.mp3" style="margin-top:8px"></audio>
-    <div class="meta"><span class="pill new">heavy · лид + грудной дубль + толпа + чейн</span></div>
-    <audio controls preload="none" src="voice_v4_mix.mp3" style="margin-top:8px"></audio>
-    <div class="meta"><span class="pill">heavy поверх минусовки · 0:00–1:10 (duck −1.5 дБ)</span></div>
+    <h2>−2 · Голос Некрона v5 — низкий, человечный и РАЗБОРЧИВЫЙ <span class="pill new">новое · 16.12</span></h2>
+    <p>Фидбэк на v4: «речь совсем неразборчива, ни единого слова, хоть и слышно, что модель пытается петь по слогам;
+       сделай голос более человечным, с низким голосом». <b>Причина найдена ASR-проверкой</b> (vosk-small-ru): слоговый
+       монтаж v4 давал CER 0.97 — слова не распознавались. <b>Что сделано:</b> голос теперь поёт <b>целыми фразами</b>
+       (Piper-клаузами, с сохранённой коартикуляцией и ударениями), а Praat растягивает <b>гласные</b> (не согласные),
+       ведёт <b>мелодию по слогам</b> (Eb natural minor, баритон: куплет — B♭2, финал — A♭2/F2; ядро «Ти-ши-НА — ца-РЯ» —
+       B♭2 B♭2 D♭3 A♭2 E♭2) с портаменто и вибрато; тембр ниже и человечнее (форманты ×0.98, медиана F0 90 Гц,
+       transpose −2 → медиана голоса ~103 Гц solo / ~88 Гц heavy). <b>ASR-контроль:</b> CER <b>0.16</b>, слов <b>0.65–0.67</b>
+       (было 0.97 / ~0.05). В плеере ниже — <b>текст строк, синхронный с аудио</b> (подсвечивается пощаяся строка).</p>
+    <p><b>Текст демо (v5):</b></p>
+    <ol class="lyr" id="lyr-v5">
+      <li data-part="solo heavy">В начале была тишина.</li>
+      <li data-part="solo heavy">Шестьдесят миллионов — ни вдоха.</li>
+      <li data-part="solo heavy">Я не судья. Я — приговор. Без разговоров.</li>
+      <li data-part="solo heavy">Ты ещё дышишь?</li>
+      <li data-part="solo heavy">Тишина — царя.</li>
+      <li data-part="solo heavy">Это не милость. Это — приговор.</li>
+      <li data-part="solo heavy">Живой металл —</li>
+      <li data-part="solo heavy">Это не смерть. Это — возвращение.</li>
+      <li data-part="solo heavy">Ты называешь это тишиной.</li>
+      <li data-part="solo heavy">Царь — слушает.</li>
+      <li data-part="solo heavy">Из плоти — в металл.</li>
+      <li data-part="solo heavy">Из металла — в тишину.</li>
+    </ol>
+    <audio id="a-v5-solo" controls preload="none" src="voice_v5_solo.mp3" data-lyr="lyr-v5" data-part="solo"></audio>
+    <div class="meta"><span class="pill">solo · только лид (как поёт) · 29 с</span></div>
+    <audio id="a-v5-heavy" controls preload="none" src="voice_v5_heavy.mp3" style="margin-top:8px" data-lyr="lyr-v5" data-part="heavy"></audio>
+    <div class="meta"><span class="pill new">heavy · лид + грудной дубль −4 ст. + хор (толпа) + чейн</span><span class="pill">CER 0.16</span></div>
+    <audio id="a-v5-mix" controls preload="none" src="voice_v5_mix.mp3" style="margin-top:8px" data-lyr="lyr-v5mix" data-json="voice_v5_mix_lines.json"></audio>
+    <div class="meta"><span class="pill">heavy поверх минусовки · строки по тактам · duck −1.5 дБ</span></div>
+    <ol class="lyr" id="lyr-v5mix"></ol>
   </div>
 
   <div class="card">
-    <h2>0 · Голоса Некронов v3 — демо на Piper (нейро-VITS) <span class="pill">отвергнуто: «как TTS»</span></h2>
-    <p>После фидбэка «espeak звучит роботом»: найдены настоящие русские нейро-голоса <b>Piper</b> (ruslan / dmitri,
-       SHA256 = официальные хэши rhasspy/piper-voices). Сравни: <b>натуральная речь</b> и <b>некро-обработка</b>
-       (форманты ×0.90, медиана 88–100 Гц, арка фразы +1.5 → −2.5 st, Царь ×0.80/68 Гц, шёпот-STFT, толпа ×4).
-       Подробности — <code>voice/07_voice_research_v3.md</code>.</p>
-    <audio controls preload="none" src="voice_v3_demo_ruslan_raw.mp3"></audio>
-    <div class="meta"><span class="pill">ruslan · натурально</span></div>
-    <audio controls preload="none" src="voice_v3_demo_ruslan_fx.mp3" style="margin-top:8px"></audio>
-    <div class="meta"><span class="pill new">ruslan · некро-цепь</span></div>
-    <audio controls preload="none" src="voice_v3_demo_dmitri_raw.mp3" style="margin-top:8px"></audio>
-    <div class="meta"><span class="pill">dmitri · натурально</span></div>
-    <audio controls preload="none" src="voice_v3_demo_dmitri_fx.mp3" style="margin-top:8px"></audio>
-    <div class="meta"><span class="pill new">dmitri · некро-цепь</span></div>
+    <h2>−1 · Голос Некрона v4 — слоговой «поющий» (Piper + Praat) <span class="pill">отвергнуто: «неразборчиво»</span></h2>
+    <p>Каждый слог синтезировался отдельно и «пел» по 16-шаговой сетке. Слышно, что модель поёт по слогам, но слова не
+       распознаются (ASR: CER 0.97). Оставлено для сравнения. Код — <code>voice/nekron_sing.py</code> (движок с тех пор
+       переписан на клаузальный), анализ эталонов — <code>voice/08_refs_and_singing_v4.md</code>.</p>
+    <audio controls preload="none" src="voice_v4_solo.mp3"></audio>
+    <div class="meta"><span class="pill">solo</span><span class="pill">32 с · 12 строк</span></div>
+    <audio controls preload="none" src="voice_v4_heavy.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill">heavy</span></div>
+  </div>
+
+  <div class="card">
+    <h2>1 · Финальный микс v3 — все голоса (Некроны v5) <span class="pill new">новое · 16.12</span></h2>
+    <p>Тот же мастер, что v2 (−14 LUFS, TP ≤ −1), но голос Некронов — <b>стем v5</b> (69 строк по сетке, <code>voice/build_nekron_grid_v5.py</code>):
+       клаузальный поющий движок, низкий тембр, ниже и суше реверб. «Отголосок» (гость) и минусовка — без изменений.
+       <b>Текст ниже синхронизирован с плеером</b> (69 строк, подсветка пощаяся строка; клик по строке — перемотка).</p>
+    <audio id="a-mix3" controls preload="none" src="mix_v3.mp3" data-lyr="lyr-m3" data-json="mix_v3_lines.json"></audio>
+    <div class="meta"><span class="pill">200.000 с</span><span class="pill">−14.0 LUFS</span><span class="pill">TP −1.04 dBTP</span><span class="pill">MP3 192k</span></div>
+    <ol class="lyr" id="lyr-m3"></ol>
   </div>
 
   <div class="card">
@@ -154,5 +180,66 @@
     </div>
   </div>
 </div>
+<script>
+(function () {
+  function fmt(t) { t = Math.max(0, t); var m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(2); }
+  function highlight(ol, its, k) {
+    its.forEach(function (li, i) { li.classList.toggle("on", i === k); li.classList.toggle("done", k >= 0 && i < k); });
+    if (k >= 0) {
+      var top = its[k].offsetTop - ol.offsetTop;
+      if (top < ol.scrollTop || top > ol.scrollTop + ol.clientHeight - 28) ol.scrollTop = top - ol.clientHeight / 2;
+    }
+  }
+  var demoData = null;
+  function withDemo(cb) {
+    if (demoData) return cb(demoData);
+    fetch("voice_v5_lines.json").then(function (r) { return r.json(); }).then(function (d) { demoData = d; cb(d); }).catch(function () { cb(null); });
+  }
+  function setup(a) {
+    var ol = document.getElementById(a.dataset.lyr);
+    if (!ol) return;
+    var its = Array.from(ol.querySelectorAll("li"));
+    if (a.dataset.json) {
+      fetch(a.dataset.json).then(function (r) { return r.json(); }).then(function (d) {
+        var lines = d.lines || d;
+        ol.innerHTML = "";
+        its = lines.map(function (l) {
+          var li = document.createElement("li");
+          li.textContent = l.text;
+          li.title = fmt(l.t) + (l.role ? " · " + l.role : "");
+          li.addEventListener("click", function () { a.currentTime = Math.max(0, l.t - 0.04); if (a.paused) a.play(); });
+          ol.appendChild(li);
+          return li;
+        });
+        var bound = lines.map(function (l) { return [l.t, l.e !== undefined ? l.e : l.end]; });
+        a.addEventListener("timeupdate", function () {
+          var t = a.currentTime, k = -1;
+          for (var i = 0; i < bound.length; i++) { if (t >= bound[i][0] - 0.02) k = i; }
+          if (k >= 0 && t > bound[k][1] + 0.45) k = -1;   // пауза между строками — снимаем подсветку
+          highlight(ol, its, k);
+        });
+      });
+      return;
+    }
+    withDemo(function (d) {
+      if (!d) return;
+      var lines = d.lines;
+      its.forEach(function (li, i) {
+        var l = lines[i];
+        li.title = fmt(l.t) + " · " + l.role;
+        li.addEventListener("click", function () { a.currentTime = Math.max(0, l.t - 0.02); if (a.paused) a.play(); });
+      });
+      a.addEventListener("timeupdate", function () {
+        var t = a.currentTime, k = -1;
+        for (var i = 0; i < lines.length; i++) { if (t >= lines[i].t - 0.02) k = i; }
+        var e1 = lines[k] ? (lines[k].e !== undefined ? lines[k].e : lines[k].end) : 0;
+        if (k >= 0 && t > e1 + 0.25) k = -1;
+        highlight(ol, its, k);
+      });
+    });
+  }
+  Array.from(document.querySelectorAll("audio[data-lyr]")).forEach(setup);
+})();
+</script>
 </body>
 </html>
