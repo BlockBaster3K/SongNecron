@@ -36,10 +36,30 @@
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v7 · дыхание и панч · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v7: динамика LRA 5.7 → 8.6, контраст куплет→хук 1.7 → 3.4 дБ, 4×-оверсэмпленный лимитер · v6: слова больше не тонут (ASR CER 0.645 → 0.550) · 16.12</div>
+  <div class="sub">микс v8 · финальный хук-апофеоз · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v8: тема Verse 2 возвращается в финале, снятие 97–98, обрыв в аутро · v7: дыхание (LRA 5.7 → 8.9) · v6: слова не тонут · 16.12</div>
 
   <div class="card">
-    <h2>0 · Финальный микс v7 — дыхание и панч: трек перестал быть «стеной» <span class="pill new">новое · 16.12</span></h2>
+    <h2>0 · Финальный микс v8 — финальный хук-апофеоз <span class="pill new">новое · 16.12</span></h2>
+    <p><b>Зачем:</b> три хука были одним материалом (спектральное сходство 0.997 / 0.982), аутро просто затухало.
+       <b>Что сделано (<code>engine/arrange_v3.py</code> + <code>render_v3.py</code> + <code>mix_v8.py</code>):</b>
+       (1) <b>тема Verse 2 возвращается</b> в финале — две октавы выше, по аккордовым тонам Eb|B|Db (Eb5 · Bb5 · B4 ·
+       F#5 · Db5 · Ab5 …); по дороге выяснилось, что шина <code>strings</code> «съедала» устойчивый тон (подъём на 8 дБ
+       давал +0.5 дБ в миксе), поэтому тема переехала в <code>lead</code> и стала ярче;
+       (2) <b>снятие 97–98</b>: барабаны и 808 уходят (низ 50–120 Гц −17.7 → <b>−35.6 дБ</b>), музыка приседает на 2.5 дБ,
+       в пустоту входит хоровой свэлл, в 99-м — гонг и возврат бита;
+       (3) <b>октавный дубль голоса</b> на «Это — пробуждение.» (f0 × 2, форманта +0.03, тише лида) — второй голос;
+       (4) <b>обрыв в аутро</b>: сухой микс режется в 112.6, остаются хвост зала и лента-шум, а «Разбуди…» падает
+       в тишину (113–115: −25 / −25 / −27 дБ вместо −19 / −19 / −21).
+       <b>Итог:</b> мастер тот же — <b>−14.00 LUFS, TP −1.13 dBTP, LRA 8.88 LU, 200.000 с</b>; ASR Hook 3 даже улучшился
+       (0.812 → 0.786), Hook 1 не изменён вовсе (+0.0 дБ). Подробности — <code>music/11_final_hook_v8.md</code>.</p>
+    <audio id="a-mix8" controls preload="none" src="mix_v8.mp3" data-lyr="lyr-m8" data-json="mix_v8_lines.json"></audio>
+    <div class="meta"><span class="pill">200.000 с</span><span class="pill">−14.00 LUFS</span><span class="pill">TP −1.13 dBTP</span>
+      <span class="pill">LRA 8.9 LU</span><span class="pill">корреляция 0.793</span></div>
+    <ol class="lyr" id="lyr-m8"></ol>
+  </div>
+
+  <div class="card">
+    <h2>0‴ · Финальный микс v7 — дыхание и панч <span class="pill">предыдущий · 16.12</span></h2>
     <p><b>Замер показал:</b> 4-тактовые окна RMS почти равны по всему треку (разброс 1.1 дБ), крест-фактор 13 дБ везде —
        переходы слышны по составу, но не по силе, а хуки не «бьют» после куплета. LRA 5.72 LU при норме 8–10.
        <b>Что сделано (<code>engine/mix_v7.py</code>):</b> (1) <b>автоматизация секций</b> до мастера —
@@ -95,13 +115,15 @@
   </div>
 
   <div class="card">
-    <h2>−1 · Инструментал v2 — A/B с v1 <span class="pill new">новое · 16.12</span></h2>
+    <h2>−1 · Инструментал — A/B v3 / v2 / v1 <span class="pill new">v3 · 16.12</span></h2>
+    <audio controls preload="none" src="instrumental_v3.mp3"></audio>
+    <div class="meta"><span class="pill new">v3 · апофеоз</span><span class="pill">−13.54 LUFS</span><span class="pill">снятие 97–98 · обрыв 112.6</span></div>
+    <audio controls preload="none" src="instrumental_v2.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill">v2 · полировка</span><span class="pill">−13.54 LUFS</span></div>
     <p>Слушать по очереди: сначала <b>v2</b>, потом <b>v1</b>. Ключевые места — 42.5–44 (вход Отголоска),
        58.5–66 (солирующая линия), <b>72–75.5</b> (крешендо → вдох → удар), 29 и 91 (импакты под хуки).
        Замеры: ширина Verse 2 0.112 → 0.192, «воздух» (2–6 кГц) 1.1 → 2.8 %, RMS Verse 2 −15.9 → −15.5 дБ,
        корреляция 0.814 → 0.738 (низ моно). Подробности — <code>music/08_instrumental_v2.md</code>.</p>
-    <audio controls preload="none" src="instrumental_v2.mp3"></audio>
-    <div class="meta"><span class="pill new">v2 · полировка</span><span class="pill">−13.54 LUFS</span><span class="pill">200.000 с</span></div>
     <audio controls preload="none" src="instrumental_v1.mp3" style="margin-top:8px"></audio>
     <div class="meta"><span class="pill">v1 · было</span><span class="pill">−13.56 LUFS</span></div>
   </div>
