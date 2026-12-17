@@ -36,10 +36,32 @@
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v9 · мотив и детали · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v9: тема звучит в интро, куплете, финале и отвечает колоколом в аутро · телефонная строка, де-эссер гостя, броски в дилей · 16.12</div>
+  <div class="sub">микс v10 · «сияние» · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v10: высокий колокол на каждой смене аккорда, арпеджио на переходах, высокий ореол — инструментал несёт эмоцию вместо робота · 16.12</div>
 
   <div class="card">
-    <h2>0 · Финальный микс v9 — мотив-визитка и детали <span class="pill new">новое · 16.12</span></h2>
+    <h2>0 · Финальный микс v10 — «сияние»: инструментал несёт эмоцию вместо робота <span class="pill new">новое · 16.12</span></h2>
+    <p><b>Запрос:</b> «на 2:37–2:50 великое разнообразие звука, подчёркивающее все ноты; понравилась высокая нота на 2:59 —
+       хочется больше таких моментов; инструментал должен выделяться и сопровождать вокал».
+       <b>Что сделано</b> — отдельная шина <b>«сияние»</b> (<code>engine/arrange_v5.py</code>):
+       (1) <b>21 высокий колокол</b> на каждой смене аккорда (хуки, эхо 99–103, аутро) — тот самый приём из 2:59,
+       теперь сквозной, с длинным хвостом, который накладывается на следующий аккорд;
+       (2) <b>высокий ореол</b> — смычковая квинта аккорда двумя октавами выше, очень тихо (RMS −36);
+       (3) <b>арпеджио-фиоритуры</b> на переходах 28.6 / 74.6 / 82.6 / 98.6 / 103.6;
+       (4) <b>гонги</b> на 75 и 83 + хоровой свэлл на входе Hook 2.
+       <b>Две правки по замерам:</b> сначала колокола стояли в 740–930 Гц (тело голоса) и съедали разборчивость
+       (Hook 3: запас в 1–2 к −0.6 → −2.8) — поднял их на две октавы, в <b>3.3–4.7 кГц</b>, выше голоса;
+       панораму сузил, чтобы моно не поехало.
+       <b>Итог:</b> в хуках 3–6 кГц <b>+4.7 дБ</b>, 500–2000 не тронуты (Hook 3 даже −0.9 → 0.0);
+       <b>−13.98 LUFS, TP −1.15 dBTP, LRA 9.82 LU, 200.000 с</b>; ASR по 40 строкам <b>0.576 → 0.559</b>.
+       Подробности — <code>music/13_shine_v10.md</code>.</p>
+    <audio id="a-mix10" controls preload="none" src="mix_v10.mp3" data-lyr="lyr-m10" data-json="mix_v10_lines.json"></audio>
+    <div class="meta"><span class="pill">200.000 с</span><span class="pill">−13.98 LUFS</span><span class="pill">TP −1.15 dBTP</span>
+      <span class="pill">LRA 9.8 LU</span><span class="pill">корреляция 0.774</span></div>
+    <ol class="lyr" id="lyr-m10"></ol>
+  </div>
+
+  <div class="card">
+    <h2>0⁵ · Финальный микс v9 — мотив-визитка и детали <span class="pill">предыдущий · 16.12</span></h2>
     <p><b>Мотив:</b> одна тема теперь звучит четырежды и замыкает арку — в <b>интро</b> «за стеной» (виолончельный
        регистр, LP 900 Гц, RMS −28…−26, зал 0.55), в <b>Verse 2</b> живым смычком, в <b>Hook 3</b> двумя октавами выше
        и <b>отвечает колоколом в аутро</b> (Eb4–Gb4–Bb4–Eb5, 104–105). Все ноты — аккордовые тона текущего аккорда,
@@ -134,9 +156,11 @@
   </div>
 
   <div class="card">
-    <h2>−1 · Инструментал — A/B v4 / v3 / v2 / v1 <span class="pill new">v3 · 16.12</span></h2>
-    <audio controls preload="none" src="instrumental_v4.mp3"></audio>
-    <div class="meta"><span class="pill new">v4 · мотив и детали</span><span class="pill">−13.54 LUFS</span><span class="pill">тема в интро и аутро · саб</span></div>
+    <h2>−1 · Инструментал — A/B v5 / v4 / v3 / v2 / v1 <span class="pill new">v3 · 16.12</span></h2>
+    <audio controls preload="none" src="instrumental_v5.mp3"></audio>
+    <div class="meta"><span class="pill new">v5 · «сияние»</span><span class="pill">−13.53 LUFS</span><span class="pill">колокола по аккордам · арпеджио · ореол</span></div>
+    <audio controls preload="none" src="instrumental_v4.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill">v4 · мотив и детали</span><span class="pill">−13.54 LUFS</span><span class="pill">тема в интро и аутро · саб</span></div>
     <audio controls preload="none" src="instrumental_v3.mp3" style="margin-top:8px"></audio>
     <div class="meta"><span class="pill">v3 · апофеоз</span><span class="pill">−13.54 LUFS</span><span class="pill">снятие 97–98 · обрыв 112.6</span></div>
     <audio controls preload="none" src="instrumental_v2.mp3" style="margin-top:8px"></audio>
@@ -334,7 +358,7 @@
       <span>0:00 – 0:14</span><span>Intro · шёпот Хрониста «В начале была тишина… Потом — звёзды», дрон, <b>тема «за стеной»</b> (смычок, LP 900 Гц)</span>
       <span>0:14 – 0:42</span><span>Verse 1 · Хронист · F1 → F2 → панч-блок 17–20 (240) → обрыв</span>
       <span>0:42 – 0:49</span><span>Pre-Hook · «Ты ещё дышишь?» ×2 (вопрос вверх), «Тише.» шёпотом</span>
-      <span>0:49 – 1:03</span><span><b>Hook 1</b> · «Тишина — царя.» / «Живой — металл.» + толпа</span>
+      <span>0:49 – 1:03</span><span><b>Hook 1</b> · «Тишина — царя.» / «Живой — металл.» + толпа; арпеджио на входе, высокий колокол на каждой смене аккорда</span>
       <span>1:03 – 1:10</span><span>Break · серво, шёпот, «вздох металла» (самая тихая точка, −21 LUFS)</span>
       <span>1:10 – 1:13</span><span>Stop-Time · тишина 1.52 с → саб-дроп</span>
       <span>1:13 – 2:09</span><span><b>Verse 2 · Отголосок</b> (голос друга) · 32 такта; тема смычком с 1:20, соло-линия 1:41–2:07</span>
