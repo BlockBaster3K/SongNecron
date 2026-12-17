@@ -36,10 +36,29 @@
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v8 · финальный хук-апофеоз · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v8: тема Verse 2 возвращается в финале, снятие 97–98, обрыв в аутро · v7: дыхание (LRA 5.7 → 8.9) · v6: слова не тонут · 16.12</div>
+  <div class="sub">микс v9 · мотив и детали · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v9: тема звучит в интро, куплете, финале и отвечает колоколом в аутро · телефонная строка, де-эссер гостя, броски в дилей · 16.12</div>
 
   <div class="card">
-    <h2>0 · Финальный микс v8 — финальный хук-апофеоз <span class="pill new">новое · 16.12</span></h2>
+    <h2>0 · Финальный микс v9 — мотив-визитка и детали <span class="pill new">новое · 16.12</span></h2>
+    <p><b>Мотив:</b> одна тема теперь звучит четырежды и замыкает арку — в <b>интро</b> «за стеной» (виолончельный
+       регистр, LP 900 Гц, RMS −28…−26, зал 0.55), в <b>Verse 2</b> живым смычком, в <b>Hook 3</b> двумя октавами выше
+       и <b>отвечает колоколом в аутро</b> (Eb4–Gb4–Bb4–Eb5, 104–105). Все ноты — аккордовые тона текущего аккорда,
+       поэтому мотив консонантен в любом обличье.
+       <b>Детали (<code>engine/mix_v9.py</code>):</b> (1) <b>де-эссер гостя</b> — 4.5–9 кГц на −0.5 дБ, mid не тронут;
+       (2) <b>телефонная строка</b> — бар 19 «Мы получили вечность. Мы не дышим.» (полоса 420–3300, перегрузка ×1.35,
+       уровень по mid), ASR по строке даже улучшился с 0.63 до 0.48; (3) <b>дилей-броски</b> — хвосты 24 хуковых строк
+       уходят в 3/16, три повтора, вправо, −13 дБ; (4) <b>фикс Царя</b> — −0.5 дБ на 3 кГц на 90-м (пресенс подчёркивал
+       шипящие у низкого голоса); (5) <b>саб +1.2 дБ на 50 Гц</b> — низ был на 0.4 дБ ниже 60–120.
+       <b>Итог:</b> <b>−13.98 LUFS, TP −1.15 dBTP, LRA 8.74 LU, 200.000 с</b>; запас «голос − минус» в хуках даже вырос
+       (Hook 2: 0.0/+0.5; Hook 3: −0.9/−0.6). Подробности — <code>music/12_motif_details_v9.md</code>.</p>
+    <audio id="a-mix9" controls preload="none" src="mix_v9.mp3" data-lyr="lyr-m9" data-json="mix_v9_lines.json"></audio>
+    <div class="meta"><span class="pill">200.000 с</span><span class="pill">−13.98 LUFS</span><span class="pill">TP −1.15 dBTP</span>
+      <span class="pill">LRA 8.7 LU</span><span class="pill">корреляция 0.795</span></div>
+    <ol class="lyr" id="lyr-m9"></ol>
+  </div>
+
+  <div class="card">
+    <h2>0⁗ · Финальный микс v8 — финальный хук-апофеоз <span class="pill">предыдущий · 16.12</span></h2>
     <p><b>Зачем:</b> три хука были одним материалом (спектральное сходство 0.997 / 0.982), аутро просто затухало.
        <b>Что сделано (<code>engine/arrange_v3.py</code> + <code>render_v3.py</code> + <code>mix_v8.py</code>):</b>
        (1) <b>тема Verse 2 возвращается</b> в финале — две октавы выше, по аккордовым тонам Eb|B|Db (Eb5 · Bb5 · B4 ·
@@ -115,9 +134,11 @@
   </div>
 
   <div class="card">
-    <h2>−1 · Инструментал — A/B v3 / v2 / v1 <span class="pill new">v3 · 16.12</span></h2>
-    <audio controls preload="none" src="instrumental_v3.mp3"></audio>
-    <div class="meta"><span class="pill new">v3 · апофеоз</span><span class="pill">−13.54 LUFS</span><span class="pill">снятие 97–98 · обрыв 112.6</span></div>
+    <h2>−1 · Инструментал — A/B v4 / v3 / v2 / v1 <span class="pill new">v3 · 16.12</span></h2>
+    <audio controls preload="none" src="instrumental_v4.mp3"></audio>
+    <div class="meta"><span class="pill new">v4 · мотив и детали</span><span class="pill">−13.54 LUFS</span><span class="pill">тема в интро и аутро · саб</span></div>
+    <audio controls preload="none" src="instrumental_v3.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill">v3 · апофеоз</span><span class="pill">−13.54 LUFS</span><span class="pill">снятие 97–98 · обрыв 112.6</span></div>
     <audio controls preload="none" src="instrumental_v2.mp3" style="margin-top:8px"></audio>
     <div class="meta"><span class="pill">v2 · полировка</span><span class="pill">−13.54 LUFS</span></div>
     <p>Слушать по очереди: сначала <b>v2</b>, потом <b>v1</b>. Ключевые места — 42.5–44 (вход Отголоска),
