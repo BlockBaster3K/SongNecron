@@ -1,0 +1,132 @@
+{
+  "lufs": -14.03,
+  "peak_db": -2.62,
+  "true_peak_dbtp": -1.03,
+  "lra_lu": 7.24,
+  "corr_lr": 0.848,
+  "length_sec": 200.0,
+  "bpm": 138.0,
+  "bars": 115,
+  "sections": {
+    "Intro": {
+      "rms": -18.7,
+      "lufs": -16.3,
+      "mid": -22.5,
+      "mid_delta": 0.3
+    },
+    "V1": {
+      "rms": -15.9,
+      "lufs": -14.0,
+      "mid": -21.4,
+      "mid_delta": 3.6
+    },
+    "PreHook": {
+      "rms": -17.4,
+      "lufs": -14.0,
+      "mid": -22.9,
+      "mid_delta": 2.6
+    },
+    "Hook1": {
+      "rms": -14.3,
+      "lufs": -12.0,
+      "mid": -19.5,
+      "mid_delta": 0.0
+    },
+    "Break": {
+      "rms": -20.5,
+      "lufs": -18.0,
+      "mid": -28.3,
+      "mid_delta": -0.8
+    },
+    "Stop": {
+      "rms": -17.3,
+      "lufs": -14.8,
+      "mid": -28.5,
+      "mid_delta": -0.7
+    },
+    "V2": {
+      "rms": -16.4,
+      "lufs": -14.8,
+      "mid": -22.5,
+      "mid_delta": 0.6
+    },
+    "Hook2": {
+      "rms": -14.2,
+      "lufs": -11.9,
+      "mid": -18.7,
+      "mid_delta": -0.4
+    },
+    "Bridge": {
+      "rms": -19.4,
+      "lufs": -17.1,
+      "mid": -23.2,
+      "mid_delta": 4.0
+    },
+    "Hook3": {
+      "rms": -14.5,
+      "lufs": -12.5,
+      "mid": -19.6,
+      "mid_delta": -0.7
+    },
+    "Outro": {
+      "rms": -16.3,
+      "lufs": -14.4,
+      "mid": -21.5,
+      "mid_delta": 0.6
+    }
+  },
+  "levels": {
+    "guest_mid_V2": -22.19,
+    "razbudi_mid": -27.0,
+    "razbudi_t": 198.348,
+    "mix_mid_hook2_before_master": -16.1
+  },
+  "elapsed_sec": 50.6,
+  "voice_vs_inst": {
+    "Intro": {
+      "voice_mid": -23.8,
+      "inst_mid": -22.8,
+      "delta": -1.0
+    },
+    "V1": {
+      "voice_mid": -19.7,
+      "inst_mid": -25.0,
+      "delta": 5.3
+    },
+    "PreHook": {
+      "voice_mid": -20.3,
+      "inst_mid": -25.5,
+      "delta": 5.2
+    },
+    "Hook1": {
+      "voice_mid": -18.6,
+      "inst_mid": -19.4,
+      "delta": 0.8
+    },
+    "Break": {
+      "voice_mid": -43.6,
+      "inst_mid": -27.4,
+      "delta": -16.1
+    },
+    "Hook2": {
+      "voice_mid": -18.7,
+      "inst_mid": -18.2,
+      "delta": -0.6
+    },
+    "Bridge": {
+      "voice_mid": -21.5,
+      "inst_mid": -27.2,
+      "delta": 5.8
+    },
+    "Hook3": {
+      "voice_mid": -18.1,
+      "inst_mid": -18.8,
+      "delta": 0.7
+    },
+    "Outro": {
+      "voice_mid": -19.5,
+      "inst_mid": -22.1,
+      "delta": 2.6
+    }
+  }
+}

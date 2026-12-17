@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тишина Царя — микс v2</title>
+<title>Тишина Царя — микс v4 · Некроны v6</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; padding: 28px 18px 48px; background: #0b0c10; color: #e8e6df;
@@ -36,10 +36,63 @@
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v3 · Некроны v5 · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v5: поющий низкий голос + текст синхронно · 16.12</div>
+  <div class="sub">микс v4 · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v6: новый текст + живая речевая просодия, мелодия не в ноты · 16.12</div>
 
   <div class="card">
-    <h2>−2 · Голос Некрона v5 — низкий, человечный и РАЗБОРЧИВЫЙ <span class="pill new">новое · 16.12</span></h2>
+    <h2>−3 · Голос Некрона v6 — редакция «Живые звёзды» <span class="pill new">новое · 16.12</span></h2>
+    <p><b>Что нового:</b> (1) <b>переписан текст</b> — 53 строки / 392 слога: «В начале была тишина → Потом — звёзды → Мы жили под злым солнцем»,
+       «Мы звали звёзды: „Дайте нам бессмертья!“ / Спустился бог — и страх у нас исчез», «Отдайте плоть — и смерть не страшна вам»,
+       «Мой друг в металле помнит, как дышать. / Мы спали шестьдесят миллионов лет», «Я не судья. Я — приговор»;
+       хук: «Это не милость… Это не отсрочка… Это не смерть. Это — возвращение… Это не сон. Это — пробуждение»;
+       Bridge: «Царь не спал. Он всё помнит… Ты называешь это тишиной. / Я называю это — виной. / Царь не говорит. / Царь — слушает»;
+       Outro: «Мы не умерли — мы заплатили. / Мы получили, что просили» (Verse 2 и хвост Hook 3 — без изменений).
+       (2) <b>новый движок</b>: строка режется на <b>клаузы-предложения</b> (точка/двоеточие/тире — своя Piper-фраза), мелодия
+       <b>не переписывается в ноты</b> — остаётся живой речевой контур (медиана 90 Гц, p10–p90 79–142 Гц), растяжение — только гласных
+       через Praat DurationTier (kv ≤ 1.15 шёпот, ≤ 1.05 Царь, ≤ 1.30 эхо). <b>ASR стем v6:</b> CER <b>0.180</b>, слов <b>0.672</b>.</p>
+    <p><b>Текст демо (v6, 19 строк):</b></p>
+    <ol class="lyr" id="lyr-v6">
+      <li data-part="solo heavy">В начале была тишина.</li>
+      <li data-part="solo heavy">Мы жили под злым солнцем.</li>
+      <li data-part="solo heavy">Мы жили мало и боялись смерти.</li>
+      <li data-part="solo heavy">Мы звали звёзды: «Дайте нам бессмертья!»</li>
+      <li data-part="solo heavy">Спустился бог — и страх у нас исчез.</li>
+      <li data-part="solo heavy">Наши души сожгли в печах дотла.</li>
+      <li data-part="solo heavy">Я не судья. Я — приговор.</li>
+      <li data-part="solo heavy">Ты ещё дышишь?</li>
+      <li data-part="solo heavy">Тишина царя —</li>
+      <li data-part="solo heavy">Это не милость. Это — приговор.</li>
+      <li data-part="solo heavy">Это не отсрочка. Это — приговор.</li>
+      <li data-part="solo heavy">Живой металл —</li>
+      <li data-part="solo heavy">Это не смерть. Это — возвращение.</li>
+      <li data-part="solo heavy">Ты называешь это тишиной.</li>
+      <li data-part="solo heavy">Я называю это — виной.</li>
+      <li data-part="solo heavy">Царь — слушает.</li>
+      <li data-part="solo heavy">Мы не умерли — мы заплатили.</li>
+      <li data-part="solo heavy">Из плоти — в металл.</li>
+      <li data-part="solo heavy">Из металла — в тишину.</li>
+    </ol>
+    <audio id="a-v6-solo" controls preload="none" src="voice_v6_solo.mp3" data-lyr="lyr-v6" data-part="solo" data-demo="voice_v6_lines.json"></audio>
+    <div class="meta"><span class="pill new">solo · только лид, как поёт (без дублей) · 42.8 с</span><span class="pill">ASR CER 0.099 / слов 0.714</span></div>
+    <audio id="a-v6-heavy" controls preload="none" src="voice_v6_heavy.mp3" style="margin-top:8px" data-lyr="lyr-v6" data-part="heavy" data-demo="voice_v6_lines.json"></audio>
+    <div class="meta"><span class="pill">heavy · лид + грудной дубль −3 ст. + толпа (хук) + чейн + plate</span><span class="pill">ASR CER 0.154 / слов 0.690</span></div>
+    <audio id="a-v6-mix" controls preload="none" src="voice_v6_mix.mp3" style="margin-top:8px" data-lyr="lyr-v6mix" data-json="voice_v6_mix_lines.json"></audio>
+    <div class="meta"><span class="pill">heavy поверх минусовки · строки по тактам · duck −1.5 дБ</span></div>
+    <ol class="lyr" id="lyr-v6mix"></ol>
+  </div>
+
+  <div class="card">
+    <h2>0 · Финальный микс v4 — все голоса (Некроны v6) <span class="pill new">новое · 16.12</span></h2>
+    <p>Тот же мастер (−14 LUFS, TP ≤ −1 dBTP, 200.000 с), но Некроны — <b>стем v6</b> (<code>voice/build_nekron_grid_v6.py</code>): новый текст
+       и живая речевая просодия вместо нотной мелодии; старт строк по сетке 2.0, шёпот ≤1.15, Царь ≤1.05, эхо ≤1.30.
+       Отголосок (гость, 43–74) и минусовка — без изменений, «Разбуди…» на 115-м такте — на месте.
+       Голос−минус по секциям: Verse 1 <b>+5.3 дБ</b>, Pre-Hook +5.2, Bridge +5.8, Outro +2.6, Hook 1 +0.8, Hook 3 +0.7, Hook 2 −0.6, Intro −1.0.</p>
+    <audio id="a-mix4" controls preload="none" src="mix_v4.mp3" data-lyr="lyr-m4" data-json="mix_v4_lines.json"></audio>
+    <div class="meta"><span class="pill">200.000 с</span><span class="pill">−14.03 LUFS</span><span class="pill">TP −1.03 dBTP</span><span class="pill">LRA 7.2 LU</span><span class="pill">MP3 192k</span></div>
+    <ol class="lyr" id="lyr-m4"></ol>
+  </div>
+
+  <div class="card">
+    <h2>−2 · Голос Некрона v5 — низкий, человечный и РАЗБОРЧИВЫЙ <span class="pill">предыдущий · 16.12</span></h2>
     <p>Фидбэк на v4: «речь совсем неразборчива, ни единого слова, хоть и слышно, что модель пытается петь по слогам;
        сделай голос более человечным, с низким голосом». <b>Причина найдена ASR-проверкой</b> (vosk-small-ru): слоговый
        монтаж v4 давал CER 0.97 — слова не распознавались. <b>Что сделано:</b> голос теперь поёт <b>целыми фразами</b>
@@ -84,7 +137,7 @@
   </div>
 
   <div class="card">
-    <h2>1 · Финальный микс v3 — все голоса (Некроны v5) <span class="pill new">новое · 16.12</span></h2>
+    <h2>1 · Финальный микс v3 — все голоса (Некроны v5) <span class="pill">предыдущий · 16.12</span></h2>
     <p>Тот же мастер, что v2 (−14 LUFS, TP ≤ −1), но голос Некронов — <b>стем v5</b> (69 строк по сетке, <code>voice/build_nekron_grid_v5.py</code>):
        клаузальный поющий движок, низкий тембр, ниже и суше реверб. «Отголосок» (гость) и минусовка — без изменений.
        <b>Текст ниже синхронизирован с плеером</b> (69 строк, подсветка пощаяся строка; клик по строке — перемотка).</p>
@@ -166,7 +219,7 @@
   <div class="map">
     <b>Карта трека:</b>
     <div class="sec">
-      <span>0:00 – 0:14</span><span>Intro · шёпот Хрониста (7 строк, очень медленно), дрон, далёкий колокол</span>
+      <span>0:00 – 0:14</span><span>Intro · шёпот Хрониста «В начале была тишина… Потом — звёзды», дрон, далёкий колокол</span>
       <span>0:14 – 0:42</span><span>Verse 1 · Хронист · F1 → F2 → панч-блок 17–20 (240) → обрыв</span>
       <span>0:42 – 0:49</span><span>Pre-Hook · «Ты ещё дышишь?» ×2 (вопрос вверх), «Тише.» шёпотом</span>
       <span>0:49 – 1:03</span><span><b>Hook 1</b> · «Тишина — царя.» / «Живой — металл.» + толпа</span>
@@ -174,9 +227,9 @@
       <span>1:10 – 1:13</span><span>Stop-Time · тишина 1.52 с → саб-дроп</span>
       <span>1:13 – 2:09</span><span><b>Verse 2 · Отголосок</b> (голос друга) · 32 такта</span>
       <span>2:09 – 2:23</span><span><b>Hook 2</b> · + шёпот гостя</span>
-      <span>2:23 – 2:37</span><span>Bridge · шёпот «Шестьдесят миллионов…» → «Царь — слушает.» (сухо)</span>
+      <span>2:23 – 2:37</span><span>Bridge · шёпот «Царь не спал. Он всё помнит…» → «Царь не говорит. / Царь — слушает.» (сухо)</span>
       <span>2:37 – 2:59</span><span><b>Hook 3</b> · максимум + эхо гостя 99–103</span>
-      <span>2:59 – 3:20</span><span>Outro · «Мы не умерли…» → «Разбуди…» → cut</span>
+      <span>2:59 – 3:20</span><span>Outro · «Мы не умерли — мы заплатили…» → «Приговор исполнен» → «Разбуди…» → cut</span>
     </div>
   </div>
 </div>
@@ -190,10 +243,11 @@
       if (top < ol.scrollTop || top > ol.scrollTop + ol.clientHeight - 28) ol.scrollTop = top - ol.clientHeight / 2;
     }
   }
-  var demoData = null;
-  function withDemo(cb) {
-    if (demoData) return cb(demoData);
-    fetch("voice_v5_lines.json").then(function (r) { return r.json(); }).then(function (d) { demoData = d; cb(d); }).catch(function () { cb(null); });
+  var demoCache = {};
+  function withDemo(name, cb) {
+    name = name || "voice_v5_lines.json";
+    if (demoCache[name]) return cb(demoCache[name]);
+    fetch(name).then(function (r) { return r.json(); }).then(function (d) { demoCache[name] = d; cb(d); }).catch(function () { cb(null); });
   }
   function setup(a) {
     var ol = document.getElementById(a.dataset.lyr);
@@ -221,7 +275,7 @@
       });
       return;
     }
-    withDemo(function (d) {
+    withDemo(a.dataset.demo, function (d) {
       if (!d) return;
       var lines = d.lines;
       its.forEach(function (li, i) {

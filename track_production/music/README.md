@@ -2,8 +2,8 @@
 
 > **Что это:** инструментал трека, синтезированный с нуля кодом (Python + numpy/scipy, без VST и сэмплов).
 > 115 тактов @ 138 BPM = **ровно 3:20.000**, стерео 48 кГц, структура 2.0 (Verse 2 = 43–74).
-> **Статус:** 🟢 **v1 + финальный микс v2** (15.12.2026) — инструментал −13.5 LUFS, True Peak −1.0 dBFS; микс с голосами (Некроны espeak-ng **v2: разборчивые, 69 целых строк** + Отголосок) **−14.02 LUFS, TP −1.05 dBTP, LRA 6.8 LU**.
-> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — **голос Некронов v5 + микс v3 с синхронным текстом**, демо v5 solo/heavy/mix, архив v4/v3, микс v2/v1, инструментал, спектрограмма) · [`voice/07_voice_research_v3.md`](../voice/07_voice_research_v3.md) (исследование голоса: Piper-голоса, ударения, некро-цепь, демо) · [`preview/mix_v2.mp3`](preview/mix_v2.mp3) (полный микс v2) · [`preview/nekron_grid_stem_v2.mp3`](preview/nekron_grid_stem_v2.mp3) (только голоса Некронов) · [`preview/mix_v1.mp3`](preview/mix_v1.mp3) (прошлая версия) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
+> **Статус:** 🟢 **финальный микс v4** (16.12.2026) — Некроны **v6 «Живые звёзды»** (живая речевая просодия) + гость: **−14.03 LUFS, TP −1.03 dBTP, LRA 7.24 LU, ровно 200.000 с**. Ранее: инструментал v1 (−13.5 LUFS, TP −1.0 dBFS), микс v2 с espeak-голосами (−14.02 LUFS, TP −1.05 dBTP, LRA 6.8 LU), микс v3 с Некронами v5 (−14.01 LUFS).
+> Слушать: [`preview/index.html`](preview/index.html) (плеер в браузере — **микс v4 + голос Некронов v6 «Живые звёзды» с синхронным текстом**, демо v6 solo/heavy/mix, архив v5/v4/v3, микс v2/v1, инструментал, спектрограмма) · [`voice/07_voice_research_v3.md`](../voice/07_voice_research_v3.md) (исследование голоса: Piper-голоса, ударения, некро-цепь, демо) · [`preview/mix_v2.mp3`](preview/mix_v2.mp3) (полный микс v2) · [`preview/nekron_grid_stem_v2.mp3`](preview/nekron_grid_stem_v2.mp3) (только голоса Некронов) · [`preview/mix_v1.mp3`](preview/mix_v1.mp3) (прошлая версия) · [`preview/instrumental_v1.mp3`](preview/instrumental_v1.mp3) · [`preview/spectrogram_v1.png`](preview/spectrogram_v1.png)
 > Локально плеер: `cd track_production/music/preview && python -m http.server 8080` → http://localhost:8080 — в чате Arena это live preview.
 > Голоса Некронов: [`../voice/06_nekron_voices.md`](../voice/06_nekron_voices.md) (espeak-ng v2: 69 строк, сценический SSML, двухслойный шёпот, план и цепи обработки).
 
@@ -137,3 +137,28 @@ track_production/music/
   `voice_v5_mix_lines.json`) и «1 · Финальный микс v3» (69 строк текста синхронно с `mix_v3.mp3`, `mix_v3_lines.json`,
   клик по строке — перемотка).
 * Подробности и таблицы — `voice/09_singing_baritone_v5.md`.
+
+---
+
+## 7. Голос Некронов v6 «Живые звёзды» и микс v4 (16.12.2026)
+
+Новая редакция текста (53 строки / 392 слога) + новый поющий движок: **мелодия больше не переписывается в ноты**.
+Piper поёт клаузы-предложения своей живой речевой интонацией, Praat растягивает **только гласные** (DurationTier;
+согласные ×0.94, гласные k_v ∈ [0.45, 1.55], шёпот ≤1.15, Царь ≤1.05, эхо ≤1.30), PitchTier не трогается вообще.
+
+* **Замер контура** (демо соло): p10–p90 **78.5–142.1 Гц**, sd **6.6 ст.** — против 86.3–122.8 Гц / 3.8 ст. у v5 (там ноты
+  «сплющивали» интонацию). Тембр тот же: форманты 0.98, медиана 90 Гц, грудной дубль −3 ст., «толпа» ×3 в хуке.
+* **Разборчивость:** ASR-стем **CER 0.180 / слов 0.672** (v5: 0.22 / 0.65); демо solo 0.099 / 0.714, heavy 0.154 / 0.690,
+  демо-микс 0.212 / 0.583.
+* **Стем:** `voice/build_nekron_grid_v6.py` → `voice/assembled_nekron/nekron_grid_stem_v6.wav` (69 строк, 115 тактов =
+  200.000 с, пик −1.50 dBFS; отчёт `report_v6.txt/.json`). Флаги: 5 OVER (10, 13, 18, 34, 90 — Царь заходит в 91-й) +
+  91 LATE (+0.17 с), переполнение не накапливается.
+* **Микс v4:** `engine/mix_v4.py` (из `track_production/music`: `python -m engine.mix_v4`) → `out/mix_v4.wav`,
+  `preview/mix_v4.mp3`, `out/mix_v4_report.json`, `preview/mix_v4_lines.json`: **−14.03 LUFS, TP −1.03 dBTP, LRA 7.24 LU,
+  корреляция 0.848, ровно 200.000 с**. Голос vs минус: V1 +5.3, PreHook +5.2, Bridge +5.8, хук ≈0, Intro −1.0, Outro +2.6.
+  Гость и «Разбуди…» (198.348 с) — из v3 без изменений.
+* **Плеер:** карточки «−3 · Голос Некрона v6» (демо solo/heavy/mix + 19 строк с подсветкой) и «0 · Финальный микс v4»
+  (69 строк синхронно с `mix_v4.mp3`, клик по строке — перемотка). v5/v3 — архив с пометкой «предыдущий».
+* Подробности, таблицы ASR по строкам и ограничения — `voice/10_singing_baritone_v6.md`; текст — `05_final_text_clean.md`,
+  текст канона в коде — `voice/lyrics_v6.py`.
+

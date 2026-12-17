@@ -526,7 +526,7 @@ def sing_line(vname: str, text: str, steps=None, melody=None, dur_line: float = 
 MEL_CORE5 = [46, 46, 49, 44, 39]          # «Ти-ши-НА — ца-РЯ»
 MEL_CORE4 = [46, 46, 44, 39]              # «Жи-ВОЙ ме-ТАЛЛ»
 MEL_HOOK_A = [46, 46, 46, 49, 46, 46, 46, 46, 44, 41]          # «Это не милость. Это — приговор.» (10)
-MEL_HOOK_B = [46, 46, 46, 49, 44, 46, 46, 46, 46, 44, 41]      # «Это не пауза. Это — приговор.» (11)
+MEL_HOOK_B = [46, 46, 46, 49, 44, 46, 46, 46, 46, 44, 41]      # «Это не пауза / не отсрочка. Это — приговор.» (11)
 MEL_HOOK_C = [46, 46, 46, 44, 46, 46, 44, 44, 46, 49, 46]      # «Это не смерть. Это — возвращение.» (11)
 MEL_HOOK_D = [46, 46, 46, 44, 46, 46, 44, 44, 46, 49, 46]      # «Это не сон. Это — пробуждение.» (11)
 
@@ -538,7 +538,7 @@ def melody_for(text: str):
         return list(MEL_CORE4)
     if "милость" in text:
         return list(MEL_HOOK_A)
-    if "пауза" in text:
+    if "пауза" in text or "отсрочка" in text:
         return list(MEL_HOOK_B)
     if "смерть" in text:
         return list(MEL_HOOK_C)
@@ -810,3 +810,328 @@ def process_v5(role: str, text: str, seed: int = 0, dur_line: float | None = Non
                               wet=rp["wet"], vib_depth=rp["vib"], dly=0.05 if rp["wet"] > 0.09 else 0.03, tail=0.36,
                               max_sps=max_sps or MAX_SPS)
     return y, dict(role=role, kind="sing", lev=rp["lev"], dur=round(dur, 2), info=info)
+
+
+# ================================================================ v6: живая просодия Piper — клаузы по предложениям
+# Что нового против v5 (по итогам замеров 16.12.2026):
+#   * строка режется на КЛАУЗЫ-ПРЕДЛОЖЕНИЯ (по «. : ! ? …»): синтез строки с внутренней точкой не даёт паузы
+#     между предложениями, поэтому каждая клауза — своя Piper-фраза (ls=1.0: сжатие ls<0.9 убивает паузы «—»/«,»);
+#   * МЕЛОДИЯ НЕ ПЕРЕПИСЫВАЕТСЯ В НОТЫ: после Change gender (форманты 0.98, медиана F0 90 Гц) у Piper остаётся
+#     живой речевой контур ±4–7 ст. (арка фразы + падение в конце) — в v5 PitchTier заменялся на плоскую ноту
+#     (p10/p90 87.2/89.4 Гц = «робот»), в v6 контур сохраняется как есть (shape=1.0);
+#   * растяжение — только DurationTier по гласным (согласные ×0.94, гласные ×k_v ∈ [kv_min, kv_max]);
+#     длительности клауз делят окно такта по весу слогов (ударные +30 %), но не жёстче kv_min — если окно тесно,
+#     строка выходит за такт на величину overflow (флаг OVER в отчёте, как в v5);
+#   * ударения: текст для синтеза — с комбинирующим акцентом U+0301 на ударной гласной (espeak/phonemize его
+#     принимает и не меняет фонемную цепочку; страховка от неверных ударений вроде «Отдайте»).
+V6_KV_MIN = 0.45               # предел сжатия гласных (ниже — «каша»; 0.45 — только для тесных строк V1)
+V6_KV_MAX = 1.55               # предел растяжения гласных
+V6_CONS_K = 0.94               # согласные почти не трогаем
+V6_GAP = 0.06                  # пауза между клаузами-предложениями внутри строки, с
+V6_GAP_MIN = 0.02              # мин. зазор между строками при укладке
+_SENT_END = ".!?:…"
+_CLOSERS = "»\"”)]"
+
+
+def split_sentences(text: str):
+    """Клаузы строки = предложения: режем ПОСЛЕ . ! ? … :, если дальше идёт новое слово (а не закрывающая кавычка).
+
+    «Мы звали звёзды: «Дайте нам бессмертья!»» → [«Мы звали звёзды:», ««Дайте нам бессмертья!»»];
+    «И звёзды нас услышали. С небес» → 2 клаузы; «Отдайте плоть — и смерть не страшна вам».» → 1 клауза.
+    """
+    t = text.strip()
+    out, buf = [], []
+    i, n = 0, len(t)
+    while i < n:
+        ch = t[i]
+        buf.append(ch)
+        i += 1
+        if ch in _SENT_END:
+            j = i
+            while j < n and t[j] in _CLOSERS:
+                j += 1
+            rest = t[j:].lstrip()
+            if rest and rest[0] not in _CLOSERS and rest[0] not in _SENT_END:
+                buf.extend(t[i:j])
+                out.append("".join(buf).strip())
+                buf = []
+                i = j
+    if "".join(buf).strip():
+        out.append("".join(buf).strip())
+    return out
+
+
+def clause_synth_text(clause: str) -> str:
+    """Текст клаузы для Piper: без кавычек по краям и хвостовых «. : ; , … —» (? и ! сохраняются)."""
+    t = clause.strip()
+    while True:
+        t2 = t.strip().strip("«»\"“”„").strip().rstrip(".:;,…—–").strip()
+        if t2 == t:
+            break
+        t = t2
+    return t or clause.strip()
+
+
+def clause_vowel_frac(synth_text: str, vname: str = "ruslan") -> float:
+    """Доля времени клаузы на гласных (по весам фонем: гласная 2.2, согласная 1.0)."""
+    _, phon, is_v, w = syllable_bounds(synth_text, 1.0, vname)
+    return float(sum(w[i] for i in range(len(w)) if is_v[i]) / max(float(w.sum()), 1e-9))
+
+
+_NAT_CACHE: dict = {}
+
+
+def clause_natural(text: str, vname: str = "ruslan") -> float:
+    """Натуральная длительность фразы Piper (ls=1.0, после обрезки); кэш по тексту."""
+    st = clause_synth_text(text)
+    k = (vname, st)
+    if k not in _NAT_CACHE:
+        _NAT_CACHE[k] = len(synth_clause_raw(vname, st, ls=1.0)) / SR22
+    return _NAT_CACHE[k]
+
+
+def line6_layout(text: str, dur_line: float, vname: str = "ruslan", gap: float = V6_GAP,
+                 kv_min: float = V6_KV_MIN, kv_max: float = V6_KV_MAX, cons_k: float = V6_CONS_K,
+                 split: bool = True):
+    """Клаузы строки → целевые длительности в окне dur_line (вес — слоги, ударные +30 %).
+
+    У каждой клаузы «паспорт»: nat (натуральная фраза), fv (доля гласных), dmin/dmax (пределы k_v).
+    Окно делится по весу слогов с зажимом в [dmin, dmax]; если не хватает даже dmin — строка выходит за окно.
+    → (rows, overflow_sec)
+    """
+    v = voice(vname)
+    cls = split_sentences(text) if split else [text]
+    rows = []
+    for c in cls:
+        st = clause_synth_text(c)
+        sy = line_syllables(v, st)
+        n_syl = len(sy)
+        n_st = sum(1 for s in sy if s["stress"])
+        nat = clause_natural(st, vname)
+        fv = clause_vowel_frac(st, vname)
+        dmin = nat * ((1.0 - fv) * cons_k + fv * kv_min)
+        dmax = nat * ((1.0 - fv) * cons_k + fv * kv_max)
+        rows.append(dict(text=c, synth=st, nat=nat, fv=fv, dmin=dmin, dmax=dmax, n=n_syl, n_st=n_st,
+                         w=n_syl + 0.3 * n_st, target=None))
+    avail = max(0.2, dur_line - gap * (len(rows) - 1))
+    smin = sum(r["dmin"] for r in rows)
+    if smin >= avail:
+        for r in rows:
+            r["target"] = r["dmin"]
+        over = smin - avail
+    else:
+        free = set(range(len(rows)))
+        rem = avail
+        while free:
+            wt = sum(rows[i]["w"] for i in free)
+            if wt <= 0:
+                for i in free:
+                    rows[i]["target"] = rem / max(len(free), 1)
+                break
+            hi = [i for i in sorted(free) if rem * rows[i]["w"] / wt >= rows[i]["dmax"] - 1e-9]
+            if hi and len(hi) < len(free):
+                for i in hi:
+                    rows[i]["target"] = rows[i]["dmax"]
+                    free.discard(i)
+                    rem -= rows[i]["dmax"]
+                continue
+            lo = [i for i in sorted(free) if rem * rows[i]["w"] / wt < rows[i]["dmin"]]
+            if lo and len(lo) < len(free):
+                for i in lo:
+                    rows[i]["target"] = rows[i]["dmin"]
+                    free.discard(i)
+                    rem -= rows[i]["dmin"]
+                continue
+            if hi and len(hi) == len(free):           # всё упирается в dmax
+                for i in free:
+                    rows[i]["target"] = rows[i]["dmax"]
+                break
+            if lo and len(lo) == len(free):           # всё упирается в dmin
+                for i in free:
+                    rows[i]["target"] = rows[i]["dmin"]
+                break
+            for i in free:
+                rows[i]["target"] = rem * rows[i]["w"] / wt
+            break
+        over = 0.0
+    for r in rows:
+        nat, fv, t = r["nat"], r["fv"], r["target"]
+        r["k_v"] = float(np.clip((t - nat * (1.0 - fv) * cons_k) / max(nat * fv, 1e-6), kv_min, kv_max))
+    return rows, over
+
+
+def sing_clause6(vname: str, text: str, target_dur: float, formant: float = VOICE_FMT, f0_med: float = F0_MED,
+                 nw: float = 0.35, kv_min: float = V6_KV_MIN, kv_max: float = V6_KV_MAX,
+                 cons_k: float = V6_CONS_K, ls: float = 1.0, shape: float = 1.0):
+    """Поёт клаузу v6: фраза Piper целиком → низкий тембр → растяжение гласных (DurationTier); мелодия — натур. контур.
+
+    PitchTier не переписывается: после Change gender (форманты 0.98, медиана 90 Гц) остаётся живая арка Piper.
+    shape ≠ 1.0 — сжать/расширить контур к медиане (1.0 = не трогать). → (сигнал 22050, длительность, метаданные).
+    """
+    x = synth_clause_raw(vname, text, ls=ls, nw=nw)
+    x = change_timbre(x, formant=formant, f0_med=f0_med, f0_rng=1.0)
+    cur = len(x) / SR22
+    snd = pm.Sound(np.asarray(x, dtype=np.float64), sampling_frequency=SR22)
+    man = pm.praat.call(snd, "To Manipulation", 0.008, 60, 400)
+    ph_b, phon, is_v, w = syllable_bounds(text, cur, vname)
+    t_cons = float(sum(w[i] for i in range(len(w)) if not is_v[i]) / max(float(w.sum()), 1e-9) * cur)
+    t_vow = max(cur - t_cons, 1e-3)
+    k_raw = (target_dur - t_cons * cons_k) / t_vow if target_dur > 0 else 1.0
+    k_v = float(np.clip(k_raw, kv_min, kv_max))
+    stretch = (abs(k_v - 1.0) > 0.01) or (abs(cons_k - 1.0) > 0.01)
+    if stretch:
+        eps = 0.0008
+        dt = pm.praat.call("Create DurationTier", "dur", 0.0, cur + 0.05)
+        prev = None
+        for i in range(len(phon)):
+            val = k_v if is_v[i] else cons_k
+            t0, t1 = float(ph_b[i]), float(ph_b[i + 1])
+            if t1 - t0 < 0.0015:
+                continue
+            if prev is None:
+                pm.praat.call(dt, "Add point", 0.0, float(val))
+            else:
+                pm.praat.call(dt, "Add point", max(0.0, t0 - eps), float(prev))
+                pm.praat.call(dt, "Add point", t0 + eps, float(val))
+            prev = val
+        pm.praat.call(dt, "Add point", float(cur), float(prev if prev is not None else k_v))
+        pm.praat.call(dt, "Add point", float(cur + 0.04), float(prev if prev is not None else k_v))
+        pm.praat.call([man, dt], "Replace duration tier")
+        actual = t_cons * cons_k + t_vow * k_v
+    else:
+        actual = cur
+    if abs(shape - 1.0) > 1e-3:
+        pt = pm.praat.call(man, "Extract pitch tier")
+        ts, vs_ = _pt_points(pt)
+        if len(ts) >= 2:
+            med = float(np.median(vs_))
+            new = [float(np.clip(med * (f_ / med) ** shape, 55.0, 400.0)) for f_ in vs_]
+            pt2 = pt.copy()
+            for i in range(len(ts), 0, -1):
+                pm.praat.call(pt2, "Remove point", i)
+            for t_, f2 in zip(ts, new):
+                pm.praat.call(pt2, "Add point", float(t_), float(f2))
+            pm.praat.call([man, pt2], "Replace pitch tier")
+    y = pm.praat.call(man, "Get resynthesis (overlap-add)").values[0].astype(np.float32)
+    meta = dict(nat=round(cur, 3), got=round(len(y) / SR22, 3), k_v=round(k_v, 3), k_raw=round(float(k_raw), 3),
+                n_phon=len(phon))
+    return y, len(y) / SR22, meta
+
+
+def sing_line6(vname: str, text: str, dur_line: float = 1.70, formant: float = VOICE_FMT, f0_med: float = F0_MED,
+               seed: int = 0, nw: float = 0.35, gap: float = V6_GAP, kv_min: float = V6_KV_MIN,
+               kv_max: float = V6_KV_MAX, shape: float = 1.0, split: bool = True):
+    """Строка v6: клаузы-предложения натур. просодией Piper. → (сигнал 22050, длительность речи, info, overflow)."""
+    rows, over = line6_layout(text, dur_line, vname=vname, gap=gap, kv_min=kv_min, kv_max=kv_max, split=split)
+    rng = np.random.default_rng(seed)
+    t = 0.0
+    out = np.zeros(max(int((dur_line + 0.35) * SR22), 64), dtype=np.float32)
+    info = []
+    for r in rows:
+        y, got, meta = sing_clause6(vname, r["synth"], r["target"], formant=formant, f0_med=f0_med, nw=nw,
+                                    kv_min=kv_min, kv_max=kv_max, shape=shape)
+        i0 = int(round(t * SR22))
+        need = i0 + len(y)
+        if need > len(out):
+            out = np.concatenate([out, np.zeros(need - len(out) + int(0.2 * SR22), dtype=np.float32)])
+        out[i0:need] += y
+        info.append(dict(text=r["text"], synth=r["synth"], t0=round(t, 3), target=round(r["target"], 3),
+                         got=round(got, 3), nat=r["nat"], k_v=meta["k_v"], k_raw=meta["k_raw"], n=r["n"]))
+        t += got + gap
+    dur = t - gap
+    return out[: int((dur + 0.02) * SR22)], dur, info, over
+
+
+def build_line6(vname: str, text: str, role: str = "verse", seed: int = 0, low_dub: bool = True,
+                crowd: bool = False, formant: float = VOICE_FMT, f0_med: float = F0_MED,
+                dur_line: float = 1.70, drive: float = 1.0, dry: bool = False, crowd_steps=(-3, 0, 2),
+                low_db: float = -6.0, low_st: float = -3.0, wet: float = 0.10, dly: float = 0.06,
+                tail: float = 0.40, shape: float = 1.0, kv_min: float = V6_KV_MIN, kv_max: float = V6_KV_MAX):
+    """Строка v6 «тяжёлого» голоса: лид + грудной дубль (ниже на low_st) + «толпа» (хук) → чейн → plate.
+
+    → (стерео 48k, info, длительность речи, overflow сек)
+    """
+    x, dur, info, over = sing_line6(vname, text, dur_line=dur_line, formant=formant, f0_med=f0_med, seed=seed,
+                                    shape=shape, kv_min=kv_min, kv_max=kv_max)
+    acc = C.stereo(heavy_chain(to48(x), drive=drive))
+    if low_dub:
+        xl, _, _, _ = sing_line6(vname, text, dur_line=dur_line, formant=min(0.99, formant + 0.01),
+                                 f0_med=f0_med * 2.0 ** (low_st / 12.0), seed=seed + 41, shape=shape,
+                                 kv_min=kv_min, kv_max=kv_max)
+        ll = heavy_chain(to48(xl), drive=1.0, air=0.5, body=2.6) * np.float32(C.db(low_db))
+        acc = _overlay(acc, ll, 0.012)
+    if crowd:
+        for k, dpst in enumerate(crowd_steps):
+            dseed, fmt, gdb, delay = [(11, formant + 0.005, -3.5, 0.010), (23, formant - 0.01, -4.0, 0.014),
+                                      (37, formant + 0.01, -5.0, 0.018)][k % 3]
+            xc, _, _, _ = sing_line6(vname, text, dur_line=dur_line, formant=fmt,
+                                     f0_med=f0_med * 2.0 ** (dpst / 12.0), seed=seed + dseed, shape=shape,
+                                     kv_min=kv_min, kv_max=kv_max)
+            cx = heavy_chain(to48(xc), drive=1.0, air=0.8, body=1.5) * np.float32(C.db(gdb))
+            acc = _overlay(acc, cx, delay)
+    if dry:
+        return acc, info, dur, over
+    return space_plate(acc, wet=wet, tail=tail, dly_mix=dly), info, dur, over
+
+
+def build_whisper6(vname: str, text: str, seed: int = 0, dur_line: float = 1.70, formant: float = VOICE_FMT - 0.03,
+                   ghost_db: float = -11.0, wet: float = 0.18, f0_med: float = 85.0,
+                   kv_min: float = V6_KV_MIN, kv_max: float = 1.40):
+    """Сценический шёпот v6: клаузы натур. просодией → STFT-шёпот + тихий тональный призрак."""
+    x, dur, info, over = sing_line6(vname, text, dur_line=dur_line, formant=formant, f0_med=f0_med, seed=seed,
+                                    kv_min=kv_min, kv_max=kv_max)
+    w = whisperize(x, sr=SR22, seed=seed + 3)
+    w = w * np.float32(rms_of(x) / rms_of(w))
+    y = to48(w + x * np.float32(10 ** (ghost_db / 20.0)))
+    y = C.stereo(y)
+    y = C.eq(y, ("highpass", 140.0, 0.707), ("peak", 3000.0, 2.2, 1.2), ("peak", 6500.0, -2.0, 1.5))
+    y = C.compressor(y, threshold_db=-18.0, ratio=2.5, attack=0.008, release=0.070, knee_db=6.0, makeup_db=3.0)
+    return space_plate(y, wet=wet, tail=0.5, dly_mix=0.05), info, dur, over
+
+
+def build_tsar6(vname: str, text: str = "Царь — слушает.", seed: int = 5, dur_line: float = 1.0,
+                kv_min: float = V6_KV_MIN):
+    """Царь v6: тембр ×0.92, медиана F0 72 Гц («из груди»), сухо, без реверба; контур — натур. (низкий, ровный)."""
+    x, dur, info, over = sing_line6(vname, text, dur_line=dur_line, formant=max(0.86, VOICE_FMT - 0.06),
+                                    f0_med=72.0, seed=seed, kv_min=kv_min, kv_max=1.0)
+    y = heavy_chain(to48(x), drive=1.1, air=0.6, body=3.0)
+    return C.stereo(y), info, dur, over
+
+
+def process_v6(role: str, text: str, seed: int = 0, dur_line: float | None = None,
+               kv_min: float = V6_KV_MIN, kv_max: float = V6_KV_MAX):
+    """Строка плана v6 → готовый фрагмент (стерео 48k, с хвостом) + метаданные (lev — целевой mid-dB 300–4k)."""
+    rp = ROLE_V5.get(role)
+    if rp is None:
+        raise KeyError(role)
+    dur_line = dur_line or rp["dur"]
+    kind = rp["kind"]
+    if kind == "whisper":
+        y, info, dur, over = build_whisper6("ruslan", text, seed=seed + 9, dur_line=dur_line, wet=rp["wet"],
+                                            f0_med=85.0, kv_min=kv_min, kv_max=min(kv_max, 1.40))
+        return y, dict(role=role, kind="whisper", lev=rp["lev"], dur=round(dur, 2), info=info, over=round(over, 3))
+    if kind == "tsar":
+        y, info, dur, over = build_tsar6("ruslan", text, seed=seed + 5, dur_line=dur_line, kv_min=kv_min)
+        return y, dict(role=role, kind="tsar", lev=rp["lev"], dur=round(dur, 2), info=info, over=round(over, 3))
+    if kind == "echo":
+        x, dur, info, over = sing_line6("ruslan", text, dur_line=dur_line, formant=VOICE_FMT - 0.04, f0_med=85.0,
+                                        seed=seed + 3, kv_min=kv_min, kv_max=min(kv_max, 1.35))
+        y48 = C.stereo(heavy_chain(to48(x), drive=1.0, air=0.8, body=1.2))
+        nt = int(1.0 * SR)
+        w = C.convolve_ir(y48, hall_ir(), out_len=len(y48) + nt)
+        out = np.zeros((len(y48) + nt, 2), dtype=np.float32)
+        out[:len(y48)] += y48 * np.float32(0.45)
+        out += w * np.float32(0.55)
+        nf = min(int(0.10 * SR), len(out) // 4)
+        out[-nf:] *= np.linspace(1.0, 0.0, nf, dtype=np.float32)[:, None]
+        return out, dict(role=role, kind="echo", lev=rp["lev"], dur=round(dur, 2), info=info, over=round(over, 3))
+    if kind == "hook":
+        y, info, dur, over = build_line6("ruslan", text, role=role, seed=seed, low_dub=True,
+                                         crowd=rp.get("crowd", True), dur_line=dur_line, wet=rp["wet"], tail=0.42,
+                                         kv_min=kv_min, kv_max=kv_max)
+        return y, dict(role=role, kind="hook", lev=rp["lev"], dur=round(dur, 2), info=info, over=round(over, 3))
+    # sing: verse / prehook / outro / outro_big
+    y, info, dur, over = build_line6("ruslan", text, role=role, seed=seed, low_dub=rp.get("low", True), crowd=False,
+                                     formant=rp["formant"], dur_line=dur_line, wet=rp["wet"],
+                                     dly=0.05 if rp["wet"] > 0.09 else 0.03, tail=0.36, kv_min=kv_min, kv_max=kv_max)
+    return y, dict(role=role, kind="sing", lev=rp["lev"], dur=round(dur, 2), info=info, over=round(over, 3))
