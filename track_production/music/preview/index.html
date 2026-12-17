@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тишина Царя — микс v4 · Некроны v6</title>
+<title>Тишина Царя — микс v5 · Некроны v6 · инструментал v2</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; padding: 28px 18px 48px; background: #0b0c10; color: #e8e6df;
@@ -36,7 +36,36 @@
 <body>
 <div class="wrap">
   <h1>ТИШИНА ЦАРЯ</h1>
-  <div class="sub">микс v4 · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v6: новый текст + живая речевая просодия, мелодия не в ноты · 16.12</div>
+  <div class="sub">микс v5 · Некроны v6 «Живые звёзды» · 138 BPM · 3:20 · Necron rap / grimdark industrial trap<br>v6: новый текст + живая речевая просодия, мелодия не в ноты · v5: полированный инструментал (смычок, переходы, ширина) · 16.12</div>
+
+  <div class="card">
+    <h2>0 · Финальный микс v5 — полированный инструментал <span class="pill new">новое · 16.12</span></h2>
+    <p><b>Что нового против v4:</b> инструментал <b>v2</b> (<code>engine/arrange_v2.py</code> + <code>engine/render_v2.py</code>):
+       (1) в Verse 2 появился <b>живой смычковый слой</b> — педаль по гармонии с 47-го и <b>солирующая линия</b> в 59–74
+       (гость к этому времени уже допел), плюс тихое «мычание» хора и музыкальная шкатулка;
+       (2) <b>арка вместо «плоского стола»</b>: вместо провала в 74-м такте — крешендо (RMS −18.3 → −15.9 дБ) и «вдох» перед хуком
+       (зал +42 %, барабаны −2 дБ, LP-свёртка последних 0.2 с); (3) <b>переходы</b>: обратные наезды в 24/28/36/42/74/102/109,
+       суб-импакты под даунбиты 29/75/91/110, броски в дилей на хвостах хуков; (4) <b>лента-шум</b> в Intro и в конце;
+       (5) <b>автоматизация ширины</b> — расширяется только ВЧ-часть side (низ моно), хуки и бридж шире куплетов.
+       Дак минусовки под голосом в Verse 2 углублён до −2.2 дБ: гость читается так же (ASR CER 0.550 → 0.538), но музыка под ним теплее.</p>
+    <audio id="a-mix5" controls preload="none" src="mix_v5.mp3" data-lyr="lyr-m5" data-json="mix_v5_lines.json"></audio>
+    <div class="meta"><span class="pill">200.000 с</span><span class="pill">−14.11 LUFS</span><span class="pill">TP −1.05 dBTP</span>
+      <span class="pill">LRA 6.9 LU</span><span class="pill">корреляция 0.797</span></div>
+    <ol class="lyr" id="lyr-m5"></ol>
+  </div>
+
+  <div class="card">
+    <h2>−1 · Инструментал v2 — A/B с v1 <span class="pill new">новое · 16.12</span></h2>
+    <p>Слушать по очереди: сначала <b>v2</b>, потом <b>v1</b>. Ключевые места — 42.5–44 (вход Отголоска),
+       58.5–66 (солирующая линия), <b>72–75.5</b> (крешендо → вдох → удар), 29 и 91 (импакты под хуки).
+       Замеры: ширина Verse 2 0.112 → 0.192, «воздух» (2–6 кГц) 1.1 → 2.8 %, RMS Verse 2 −15.9 → −15.5 дБ,
+       корреляция 0.814 → 0.738 (низ моно). Подробности — <code>music/08_instrumental_v2.md</code>.</p>
+    <audio controls preload="none" src="instrumental_v2.mp3"></audio>
+    <div class="meta"><span class="pill new">v2 · полировка</span><span class="pill">−13.54 LUFS</span><span class="pill">200.000 с</span></div>
+    <audio controls preload="none" src="instrumental_v1.mp3" style="margin-top:8px"></audio>
+    <div class="meta"><span class="pill">v1 · было</span><span class="pill">−13.56 LUFS</span></div>
+  </div>
+
 
   <div class="card">
     <h2>−3 · Голос Некрона v6 — редакция «Живые звёзды» <span class="pill new">новое · 16.12</span></h2>
@@ -81,7 +110,7 @@
   </div>
 
   <div class="card">
-    <h2>0 · Финальный микс v4 — все голоса (Некроны v6) <span class="pill new">новое · 16.12</span></h2>
+    <h2>0′ · Финальный микс v4 — все голоса (Некроны v6) <span class="pill">предыдущий · 16.12</span></h2>
     <p>Тот же мастер (−14 LUFS, TP ≤ −1 dBTP, 200.000 с), но Некроны — <b>стем v6</b> (<code>voice/build_nekron_grid_v6.py</code>): новый текст
        и живая речевая просодия вместо нотной мелодии; старт строк по сетке 2.0, шёпот ≤1.15, Царь ≤1.05, эхо ≤1.30.
        Отголосок (гость, 43–74) и минусовка — без изменений, «Разбуди…» на 115-м такте — на месте.
@@ -172,7 +201,7 @@
   </div>
 
   <div class="card">
-    <h2>3 · Инструментал v1</h2>
+    <h2>3 · Инструментал v1 <span class="pill">предыдущий · 14.12</span></h2>
     <p>Минусовка целиком: 115 тактов, структура 2.0 (гостевой куплет — 43–74). Синтез с нуля, без сэмплов.
        Мастеринг: −13.5 LUFS, True Peak −1.0 dBFS.</p>
     <audio controls preload="none" src="instrumental_v1.mp3"></audio>
